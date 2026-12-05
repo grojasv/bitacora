@@ -1,5 +1,5 @@
 // Tests for the pure logic: node scripts/test.mjs. No dependencies, no browser.
-// Pure files are UMD (like mix.js and mascot.js), so Node can require them as they are.
+// Pure files are UMD (journal.js, stamp.js, mascot.js), so Node can require them as they are.
 // Every rule change in a pure file gets a test here.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -9,68 +9,212 @@ import assert from 'node:assert/strict';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const Mix = require(join(root, 'mix.js'));
+const J = require(join(root, 'journal.js'));
+const Stamp = require(join(root, 'stamp.js'));
 const Mascot = require(join(root, 'mascot.js'));
-const mixes = JSON.parse(readFileSync(join(root, 'data/mixes.json'), 'utf8'));
+const demoData = JSON.parse(readFileSync(join(root, 'data/demo.json'), 'utf8'));
 
 let failed = 0, count = 0;
-function test(name, fn) {
+async function test(name, fn) {
   count++;
-  try { fn(); } catch (e) { failed++; console.error(`✗ ${name}\n  ${e.message.split('\n').join('\n  ')}`); }
+  try { await fn(); } catch (e) { failed++; console.error(`✗ ${name}\n  ${e.message.split('\n').join('\n  ')}`); }
 }
 
-// ---------- the example feature (delete with mix.js) ----------
-test('mix: the order of the two elements does not matter', () => {
-  assert.equal(Mix.key('water', 'fire'), Mix.key('fire', 'water'));
-  assert.equal(Mix.find(mixes, 'fire', 'water').id, 'steam');
-  assert.equal(Mix.find(mixes, 'water', 'fire').id, 'steam');
+// A small trip: fly out on the 3rd, sleep three nights, take the train on the 6th.
+const leg = (id, dep, arr, more = {}) => ({ id, kind: 'leg', mode: 'flight', from: 'PMI', to: 'RAK', dep, arr, ...more });
+const stay = (id, inn, out, more = {}) => ({ id, kind: 'stay', name: 'Riad', in: inn, out, ...more });
+const trip = (items, more = {}) => J.clean({ id: 't1', name: 'Morocco', items, notes: [], ...more });
+const T = trip([
+  stay('s1', '2026-09-03', '2026-09-06'),
+  leg('l2', '2026-09-06T08:50', '2026-09-06T15:25', { mode: 'train', from: 'Marrakech', to: 'Fez' }),
+  leg('l1', '2026-09-03T09:40', '2026-09-03T11:00'),
+]);
+const at = (s) => J.at(s);
+
+// ---------- cleaning ----------
+await test('clean: a trip needs an id and a name; unknown fields, broken items and repeated ids are dropped', () => {
+  assert.equal(J.clean(null), null);
+  assert.equal(J.clean({ id: 't', name: '   ' }), null);
+  assert.equal(J.clean({ id: 'bad id!', name: 'x' }), null);
+  const t = J.clean({ id: 't', name: '  Rome ', cover: 99, evil: '<script>', items: [leg('a', '2026-01-01T10:00'), leg('a', '2026-01-02T10:00'), { id: 'b', kind: 'boat' }, leg('c', 'soon')], notes: [{ id: 'n', text: '' }, { id: 'm', text: 'hi' }] });
+  assert.deepEqual(Object.keys(t), ['id', 'name', 'cover', 'items', 'notes']);
+  assert.equal(t.name, 'Rome');
+  assert.equal(t.cover, 0);
+  assert.deepEqual(t.items.map((i) => i.id), ['a']);
+  assert.deepEqual(t.notes.map((n) => n.id), ['m']);
 });
-test('mix: an element with itself is a mix too', () => {
-  assert.equal(Mix.find(mixes, 'water', 'water').id, 'sea');
+await test('clean: a leg needs from, to and a departure with an hour; an arrival before the departure is dropped', () => {
+  assert.equal(J.cleanItem(leg('a', '2026-01-01')), null, 'a day with no hour is not a departure');
+  assert.equal(J.cleanItem({ ...leg('a', '2026-01-01T10:00'), to: '' }), null);
+  assert.equal(J.cleanItem(leg('a', '2026-01-01T10:00', '2026-01-01T09:00')).arr, '');
+  assert.equal(J.cleanItem(leg('a', '2026-01-01T10:00', '2026-01-02T01:00')).arr, '2026-01-02T01:00');
+  assert.equal(J.cleanItem({ ...leg('a', '2026-01-01T10:00'), mode: 'rocket' }).mode, 'flight');
+  assert.equal(J.cleanItem({ ...leg('a', '2026-01-01T10:00'), notes: 'x'.repeat(5000) }).notes.length, 600);
 });
-test('mix: an unknown pair gives null', () => {
-  assert.equal(Mix.find(mixes, 'water', 'nope'), null);
-  assert.equal(Mix.find({}, 'water', 'fire'), null);
+await test('clean: a stay needs a name and a check-in day; the hour is optional; a check-out before the check-in is dropped', () => {
+  assert.equal(J.cleanItem(stay('s', '')), null);
+  assert.equal(J.cleanItem(stay('s', '2026-01-05', '2026-01-04')).out, '');
+  assert.equal(J.cleanItem(stay('s', '2026-01-05', '2026-01-05')).out, '2026-01-05', 'one day is fine');
+  assert.equal(J.cleanItem(stay('s', '2026-01-05T15:00', '2026-01-07T11:00')).in, '2026-01-05T15:00');
 });
-test('mix: every pair of elements has exactly one result', () => {
-  const ids = Object.keys(mixes.elements);
-  for (const a of ids) for (const b of ids) assert.ok(Mix.find(mixes, a, b), `${a} + ${b} has no result`);
-  const pairs = (ids.length * (ids.length + 1)) / 2;
-  assert.equal(mixes.results.length, pairs, `${ids.length} elements make ${pairs} pairs`);
+
+// ---------- reading a trip ----------
+await test('timeline: in order; on one day a check-out comes first, then the leg, then the check-in', () => {
+  assert.deepEqual(J.timeline(T).map((e) => `${e.type}:${e.item.id}`), ['leg:l1', 'in:s1', 'out:s1', 'leg:l2']);
+  const late = trip([stay('s', '2026-09-03'), leg('l', '2026-09-03T21:00')]);
+  assert.deepEqual(J.timeline(late).map((e) => e.type), ['leg', 'in'], 'a check-in with no hour never comes before that day\'s leg');
+  const timed = trip([stay('s', '2026-09-03T12:00'), leg('l', '2026-09-03T21:00')]);
+  assert.deepEqual(J.timeline(timed).map((e) => e.type), ['in', 'leg'], 'with an hour, the hour decides');
 });
-test('record: a new id is added and is fresh; a known one is not; the list given is never changed', () => {
-  const before = ['sea'];
-  const a = Mix.record(before, 'sun');
-  assert.deepEqual(a, { found: ['sea', 'sun'], fresh: true });
-  assert.deepEqual(before, ['sea']);
-  assert.deepEqual(Mix.record(a.found, 'sea'), { found: ['sea', 'sun'], fresh: false });
-  assert.deepEqual(Mix.record(null, 'sea'), { found: ['sea'], fresh: true }); // nothing saved yet
+await test('span and status: from the first day to the last, an arrival on the next day included', () => {
+  assert.deepEqual(J.span(T), { from: '2026-09-03', to: '2026-09-06' });
+  assert.deepEqual(J.span(trip([leg('l', '2026-09-03T23:00', '2026-09-04T02:00')])), { from: '2026-09-03', to: '2026-09-04' });
+  assert.equal(J.span(trip([])), null);
+  assert.equal(J.status(trip([]), at('2026-09-01')), 'empty');
+  assert.equal(J.status(T, at('2026-09-02T23:00')), 'soon');
+  assert.equal(J.status(T, at('2026-09-03T00:30')), 'active');
+  assert.equal(J.status(T, at('2026-09-06T23:00')), 'active');
+  assert.equal(J.status(T, at('2026-09-07T00:30')), 'past');
 });
-test('progress: counts found results only once, and ignores ids that left the data', () => {
-  assert.deepEqual(Mix.progress(['sea', 'sea', 'gone'], mixes), { n: 1, total: mixes.results.length });
-  assert.deepEqual(Mix.progress(undefined, mixes), { n: 0, total: mixes.results.length });
+await test('next: the next moment to come; a leg under way is "now"; nothing after the last one', () => {
+  const n = (when) => { const x = J.next(T, at(when)); return x && `${x.state}:${x.entry.type}:${x.entry.item.id}`; };
+  assert.equal(n('2026-09-01T10:00'), 'next:leg:l1');
+  assert.equal(n('2026-09-03T10:00'), 'now:leg:l1', 'between departure and arrival');
+  assert.equal(n('2026-09-03T11:30'), 'next:in:s1', 'a check-in with no hour stays next all that day');
+  assert.equal(n('2026-09-04T10:00'), 'next:out:s1');
+  assert.equal(n('2026-09-06T07:00'), 'next:out:s1', 'a check-out with no hour stays next on its day');
+  assert.equal(n('2026-09-06T16:00'), 'next:out:s1');
+  assert.equal(n('2026-09-07T00:30'), null);
+  const only = trip([leg('l', '2026-09-03T09:40')]); // no arrival time: never "now"
+  assert.equal(J.next(only, at('2026-09-03T10:00')), null);
 });
-test('blend: the average of two colours', () => {
-  assert.equal(Mix.blend('#000000', '#ffffff'), '#808080');
-  assert.equal(Mix.blend('#54fefe', '#54fefe'), '#54fefe');
-  assert.equal(Mix.blend('#ff0000', '#0000ff'), '#800080');
+await test('tonight: the stay that covers today; on a changeover day, the new one', () => {
+  const two = trip([stay('a', '2026-09-03', '2026-09-06'), stay('b', '2026-09-06', '2026-09-08'), stay('c', '2026-09-10')]);
+  const name = (when) => J.tonight(two, at(when))?.id || null;
+  assert.equal(name('2026-09-02T12:00'), null);
+  assert.equal(name('2026-09-03T08:00'), 'a');
+  assert.equal(name('2026-09-06T08:00'), 'b');
+  assert.equal(name('2026-09-08T08:00'), null, 'the day you leave you do not sleep there');
+  assert.equal(name('2026-09-10T08:00'), 'c', 'a stay with no check-out covers its first day');
+});
+await test('current: the trip whose next moment comes first; a leg under way wins; null when nothing is ahead', () => {
+  const later = J.clean({ id: 't2', name: 'Later', items: [leg('x', '2026-10-01T10:00', '2026-10-01T12:00')] });
+  assert.equal(J.current([later, T], at('2026-09-01T10:00')).trip.id, 't1');
+  assert.equal(J.current([later, T], at('2026-09-20T10:00')).trip.id, 't2');
+  const soon = J.clean({ id: 't3', name: 'Soon', items: [leg('y', '2026-09-03T10:30', '2026-09-03T12:00')] });
+  assert.equal(J.current([soon, T], at('2026-09-03T10:00')).trip.id, 't1', 'T is in the air, the other only leaves soon');
+  assert.equal(J.current([later, T], at('2027-01-01T10:00')), null);
+  assert.equal(J.current([], at('2026-09-01T10:00')), null);
+});
+await test('until: whole days, hours and minutes, never negative', () => {
+  assert.deepEqual(J.until(0), { d: 0, h: 0, m: 0 });
+  assert.deepEqual(J.until(59999), { d: 0, h: 0, m: 0 });
+  assert.deepEqual(J.until((26 * 60 + 5) * 60000), { d: 1, h: 2, m: 5 });
+  assert.deepEqual(J.until(-5000), { d: 0, h: 0, m: 0 });
+});
+
+// ---------- stamps ----------
+await test('stamp: only once it has started, only once, and the trip given is never changed', () => {
+  assert.equal(J.started(T.items.find((i) => i.id === 'l1'), at('2026-09-03T09:39')), false);
+  assert.equal(J.started(T.items.find((i) => i.id === 'l1'), at('2026-09-03T09:40')), true);
+  assert.equal(J.started(T.items.find((i) => i.id === 's1'), at('2026-09-02T23:59')), false);
+  assert.equal(J.started(T.items.find((i) => i.id === 's1'), at('2026-09-03T00:01')), true, 'a stay from the morning of its first day');
+  assert.equal(J.stamp(T, 'l1', at('2026-09-01T10:00')).fresh, false, 'too early');
+  const a = J.stamp(T, 'l1', at('2026-09-03T12:00'));
+  assert.equal(a.fresh, true);
+  assert.equal(a.trip.items.find((i) => i.id === 'l1').stamped, '2026-09-03');
+  assert.equal(T.items.find((i) => i.id === 'l1').stamped, '', 'the original is untouched');
+  const b = J.stamp(a.trip, 'l1', at('2026-09-05T12:00'));
+  assert.equal(b.fresh, false);
+  assert.equal(b.trip.items.find((i) => i.id === 'l1').stamped, '2026-09-03', 'the first date stays');
+  assert.equal(J.stamp(T, 'nope', at('2026-09-05T12:00')).fresh, false);
+});
+await test('stamps: every stamp of every trip, oldest first; the place is where the leg arrives or the stay\'s name', () => {
+  let t = J.stamp(T, 's1', at('2026-09-04T10:00')).trip;
+  t = J.stamp(t, 'l1', at('2026-09-03T12:00')).trip;
+  assert.deepEqual(J.stamps([t]).map((s) => s.item.id), ['l1', 's1']);
+  assert.deepEqual(J.stamps([T]), []);
+  assert.equal(J.place(t.items.find((i) => i.id === 'l1')), 'RAK');
+  assert.equal(J.place(t.items.find((i) => i.id === 's1')), 'Riad');
+});
+
+// ---------- sharing ----------
+const stamped = J.stamp(T, 'l1', at('2026-09-03T12:00')).trip;
+const withNotes = { ...stamped, notes: [{ id: 'n1', text: 'door code', photo: '', day: '2026-09-03' }, { id: 'n2', text: '', photo: 'p1', day: '' }, { id: 'n3', text: 'the ticket', photo: 'p2', day: '' }] };
+await test('pack: stamps never travel; photos only when asked, and a photo note with text keeps its text', () => {
+  const link = J.pack(withNotes);
+  assert.ok(link.items.every((i) => i.stamped === ''));
+  assert.deepEqual(link.notes.map((n) => [n.id, n.photo]), [['n1', ''], ['n3', '']]);
+  const file = J.pack(withNotes, { photos: true });
+  assert.deepEqual(file.notes.map((n) => n.photo), ['', 'p1', 'p2']);
+  assert.equal(withNotes.items.find((i) => i.id === 'l1').stamped, '2026-09-03', 'the original keeps its stamp');
+});
+await test('merge: the plan is replaced, my stamps and my own notes stay, and a note keeps the photo I already had', () => {
+  const incoming = J.pack({ ...withNotes, name: 'Morocco 2', items: withNotes.items.filter((i) => i.id !== 's1').concat(leg('l9', '2026-09-08T10:00')) });
+  const mine = { ...withNotes, notes: [...withNotes.notes, { id: 'mine', text: 'my own', photo: '', day: '' }] };
+  const out = J.merge(mine, incoming);
+  assert.equal(out.name, 'Morocco 2');
+  assert.deepEqual(out.items.map((i) => i.id).sort(), ['l1', 'l2', 'l9']);
+  assert.equal(out.items.find((i) => i.id === 'l1').stamped, '2026-09-03');
+  assert.equal(out.items.find((i) => i.id === 'l9').stamped, '');
+  assert.deepEqual(out.notes.map((n) => n.id), ['n1', 'n3', 'n2', 'mine'], 'n2 (a photo with no text) was not in the link, so mine stays');
+  assert.equal(out.notes.find((n) => n.id === 'n3').photo, 'p2');
+});
+await test('encode and decode: a trip survives the link, accents and all; anything else gives null', async () => {
+  const t = { ...withNotes, name: 'Bitácora: «añil» → 東京' };
+  const code = await J.encode(t);
+  assert.match(code, /^1\.[\w-]+$/, 'only characters that are safe after a #');
+  const back = await J.decode(code);
+  assert.deepEqual(back, J.pack(t));
+  assert.equal(await J.decode(''), null);
+  assert.equal(await J.decode('1.not-a-journal'), null);
+  assert.equal(await J.decode('9.AAAA'), null);
+  assert.equal(await J.decode(`0.${Buffer.from('{"id":"x"}').toString('base64url')}`), null, 'JSON that is not a trip');
+  assert.equal((await J.decode(`0.${Buffer.from(JSON.stringify({ id: 'x', name: 'Plain' })).toString('base64url')}`)).name, 'Plain', 'the uncompressed form works too');
+});
+
+// ---------- the demo ----------
+await test('demo: always under way today, in every language, with fresh ids each time', () => {
+  const now = at('2026-03-10T12:00');
+  for (const l of ['es', 'ca', 'en']) {
+    const t = J.demo(demoData, now, (o) => (typeof o === 'string' ? o : o[l]));
+    assert.equal(t.items.length, demoData.items.length, `${l}: every item is valid`);
+    assert.equal(J.status(t, now), 'active');
+    assert.ok(J.next(t, now), `${l}: something is next`);
+    assert.ok(t.items.some((i) => J.started(i, now)), `${l}: something can be stamped`);
+    assert.equal(t.name, demoData.name[l]);
+  }
+  assert.notEqual(J.demo(demoData, now).id, J.demo(demoData, now).id);
+  assert.deepEqual(J.span(J.demo(demoData, at('2026-03-01T12:00'))), { from: '2026-02-28', to: '2026-03-05' }, 'days roll over a month end');
+});
+
+// ---------- the ink ----------
+await test('stamp svg: the same id gives the same stamp, text is escaped, ids on one page never clash', () => {
+  const a = Stamp.svg({ id: 'abc', place: 'Fez', date: '3 sept 2026', label: 'Arrival', icon: 'train' });
+  const b = Stamp.svg({ id: 'abc', place: 'Fez', date: '3 sept 2026', label: 'Arrival', icon: 'train' });
+  const look = (s) => [s.match(/ink-\d/)[0], s.match(/--tilt:-?\d+deg/)[0], s.includes('<rect'), s.includes('<ellipse'), s.includes('stroke-dasharray="2.500')].join();
+  assert.equal(look(a), look(b));
+  assert.notEqual(a.match(/filter id="(\w+)"/)[1], b.match(/filter id="(\w+)"/)[1]);
+  const evil = Stamp.svg({ id: 'x', place: '<img src=x onerror=1>"', date: '&', label: '<b>' });
+  assert.ok(!/<img|<b>|"" /.test(evil) && evil.includes('&lt;IMG'), 'a place name cannot break out of the drawing');
+  const shapes = new Set(Array.from({ length: 60 }, (_, i) => look(Stamp.svg({ id: `id${i}` }))));
+  assert.ok(shapes.size > 20, 'stamps differ from one another');
+  for (const name of [...J.MODES, 'stay', 'home', 'book', 'stamp']) assert.ok(Stamp.ICONS[name], `an icon for ${name}`);
+  assert.match(Stamp.icon('train'), /^<svg[^>]+aria-hidden="true"/);
 });
 
 // ---------- the mascot ----------
-test('mascot: every pose draws, with the parts the app animates, and no text or external assets', () => {
+await test('mascot: every pose draws, with the parts the app animates, and no text or external assets', () => {
   for (const pose of Mascot.POSES) {
     const svg = Mascot.svg(pose);
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-    for (const part of ['mascot-body', 'mascot-eyes', 'mascot-mouth', 'mascot-cork', 'mascot-bubbles']) assert.ok(svg.includes(part), `${pose}: no ${part}`);
+    for (const part of ['mascot-body', 'mascot-eyes', 'mascot-mouth', 'mascot-knob', 'mascot-pad']) assert.ok(svg.includes(part), `${pose}: no ${part}`);
     assert.ok(!/<text|<image|href="http|<script|<style/.test(svg), `${pose}: text, a script, a style or an external asset`);
   }
   assert.ok(Mascot.svg('idle').includes('mascot-pupils'), 'idle has pupils that can follow a tap');
   assert.ok(!Mascot.head('cheer').includes('mascot-arm'), 'the head has no arms');
-});
-test('mascot: an unknown pose falls back to idle, and two flasks on one page do not share a clip path', () => {
-  assert.ok(Mascot.svg('nope').includes('pose-idle'));
-  const id = (s) => s.match(/clipPath id="([^"]+)"/)[1];
-  assert.notEqual(id(Mascot.svg()), id(Mascot.svg()));
+  assert.ok(Mascot.svg('nope').includes('pose-idle'), 'an unknown pose falls back to idle');
+  assert.ok(Mascot.POSES.includes('idle') && Mascot.POSES.includes('cheer'));
 });
 
 if (failed) { console.error(`\n✗ ${failed} of ${count} tests failed`); process.exit(1); }

@@ -43,7 +43,8 @@
     tap() { tone({ f: 520, f2: 640, d: 0.06, g: 0.05 }); },
     pop() { tone({ f: 260, f2: 520, d: 0.08, g: 0.08 }); },
     blip() { tone({ f: 700, f2: 900, d: 0.07, g: 0.06, type: 'triangle' }); },
-    fizz() { for (let i = 0; i < 6; i++) tone({ f: 900 + i * 140, f2: 1500 + i * 120, t: i * 0.07, d: 0.06, g: 0.035 }); },
+    page() { tone({ f: 1400, f2: 500, d: 0.09, g: 0.025, type: 'triangle' }); tone({ f: 380, f2: 300, t: 0.05, d: 0.08, g: 0.04 }); }, // a page turns
+    stamp() { tone({ f: 150, f2: 55, d: 0.16, g: 0.3, type: 'triangle' }); tone({ f: 620, f2: 180, d: 0.05, g: 0.06, type: 'square' }); tone({ f: 90, f2: 60, t: 0.09, d: 0.1, g: 0.12 }); }, // a thump on the desk
     chime() { bells([783.99, 987.77, 1174.66, 1567.98], 0.13, 0.8, 0.09); },
     tada() { bells([523.25, 659.25, 783.99, 1046.5], 0.09, 0.6, 0.1); },
     oops() { tone({ f: 330, f2: 220, d: 0.18, g: 0.07, type: 'triangle' }); },

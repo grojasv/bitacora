@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Bitácora · Sello",
   "short_name": "Bitácora",
-  "description": "Sello, el matraz de RV Labs, te enseña cómo se monta una app del laboratorio: mezcla elementos y descubre qué sale.",
+  "description": "Bitácora guarda en el teléfono lo importante de tu viaje (vuelos, trenes, alojamientos y sus teléfonos) para consultarlo sin conexión, con Sello y sus sellos.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

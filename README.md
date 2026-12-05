@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/mascot.svg" width="150" alt="Sello, a round lab flask with a face, arms up and cork popping"></p>
+<p align="center"><img src="docs/mascot.svg" width="150" alt="Sello, a wooden rubber stamp with a face, jumping with its arms up"></p>
 
 <h1 align="center">Bitácora</h1>
 
-<p align="center">The starting point for every RV Labs app, hosted by Sello, a lab flask with a face.</p>
+<p align="center">A travel journal that keeps your flights, trains and stays on your phone, offline, with a stamp for every stop.</p>
 
 <p align="center">
   <a href="https://grojasv.github.io/bitacora/"><b>▶ Play</b></a>
@@ -10,14 +10,15 @@
   &nbsp;·&nbsp; installs on your phone
 </p>
 
-<p align="center"><img src="docs/phones.png" width="760" alt="Bitácora on three phones: Sello's intro, the hub with Sello and the lab card, and the lab with two elements on the bench"></p>
+<p align="center"><img src="docs/phones.png" width="760" alt="Bitácora on three phones: the first page with Sello and what is next, a journal with its tickets and luggage tags, and a flight with its stamp"></p>
 
 ## What it does
 
-- **A small, real app:** Sello's lab, where you mix two elements and discover what comes out. It is there to be replaced.
-- **The shell every RV Labs app shares:** three languages, the mascot's voice with one mute, install, What's new, offline and updates.
-- **One command to start a new app** from it, and the written standard the apps follow.
-- **Checks for any app:** data and version checks, a real Chrome test, and an audit against the conventions.
+- **Your trip, with no signal:** flights, trains, buses, boats and cars, and where you sleep, in order, with what is next and a countdown.
+- **Everything asked for at a desk:** times, seat, gate, booking reference; for a stay, the phone, email and address one tap away.
+- **A stamp for every stop:** stamp a leg or a stay once it starts, and collect them in the passport.
+- **Notes and photos:** a door code, a meeting point, a picture of a ticket.
+- **Share a journal** with a link or a file, with no account and no server. Everything stays on the phones.
 
 ## Run it locally
 

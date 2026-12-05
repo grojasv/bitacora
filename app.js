@@ -1,4 +1,5 @@
 // Bitácora: the core (storage, languages, data, router, mascot lines, shell) and the hub.
+// The journals themselves are in trips.js, notes.js, share.js and passport.js; their rules in journal.js.
 // No build step. Feature screens live in their own files and register themselves on window.App:
 //   App.routes[name] = { render(arg), tab }   a screen at #/name or #/name/arg
 //   App.acts[name] = (el, event) => …         a tap on any element with data-act="name"
@@ -25,15 +26,16 @@ window.App = (() => {
     newsFresh: { es: 'Novedad', ca: 'Novetat', en: 'New' },
     changelog: { es: 'Registro técnico de cambios', ca: 'Registre tècnic de canvis', en: 'Technical changelog' },
     mute: { es: 'Sonido', ca: 'So', en: 'Sound' },
-    mascotLabel: { es: 'Sello, el matraz', ca: 'Sello, el matràs', en: 'Sello, the flask' },
-    hello: { es: '¡Hola! Soy Sello. Bienvenido al laboratorio.', ca: 'Hola! Sóc en Sello. Benvingut al laboratori.', en: 'Hi! I am Sello. Welcome to the lab.' },
+    mascotLabel: { es: 'Sello, el sello de caucho', ca: 'Sello, el segell de goma', en: 'Sello, the rubber stamp' },
+    hello: { es: '¡Hola! Soy Sello. Tu viaje, siempre a mano.', ca: 'Hola! Sóc en Sello. El teu viatge, sempre a mà.', en: 'Hi! I am Sello. Your trip, always at hand.' },
     updated: { es: '¡Nueva versión {v}! Mira las novedades.', ca: 'Versió nova {v}! Mira les novetats.', en: 'New version {v}! Have a look at what’s new.' },
   };
 
   // ---------- storage: every key under one prefix, the repo name ----------
   const store = {
     get(k, d) { try { const v = localStorage.getItem(`${STORE}.${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem(`${STORE}.${k}`, JSON.stringify(v)); } catch { /* private mode */ } },
+    // false when the phone refused (private mode, or no room left): a journal must say so, not lose a page quietly
+    set(k, v) { try { localStorage.setItem(`${STORE}.${k}`, JSON.stringify(v)); return true; } catch { return false; } },
     del(k) { try { localStorage.removeItem(`${STORE}.${k}`); } catch { /* private mode */ } },
   };
 
@@ -92,7 +94,7 @@ window.App = (() => {
 
   // ---------- routes, actions, tabs ----------
   const routes = {}, acts = {}, homeCards = [];
-  const tabs = [{ id: 'home', hash: '#/', icon: '🏠', label: 'tabHome' }];
+  const tabs = [{ id: 'home', hash: '#/', icon: window.Stamp.icon('home', 24), label: 'tabHome' }]; // icons are ink drawings (stamp.js)
   const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 
   // News the player has not seen yet. A first visit counts everything as seen: nothing is new to a new player.
@@ -262,7 +264,7 @@ window.App = (() => {
   });
 
   return {
-    VERSION, ID, STORE, NAME, LANGS, T, t, esc, $, view, store, data, need, mascot, line, say, toast, calm,
+    VERSION, ID, STORE, NAME, LANGS, LOCALE, T, t, esc, $, view, store, data, need, mascot, line, say, toast, calm,
     routes, acts, tabs, homeCards, go, route, dateFmt, busy: setBusy,
     get lang() { return lang; },
   };

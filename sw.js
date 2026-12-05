@@ -5,9 +5,9 @@
 // installs the new worker, which takes over at once and deletes every older cache; app.js then reloads the page once.
 // SHELL lists every file the app needs offline (scripts/validate.mjs checks that each one exists).
 const CACHE = 'bitacora-0.1.0';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'fx.js', 'lab.js', 'mix.js', 'mascot.js', 'sound.js', 'manifest.webmanifest', 'CHANGELOG.md',
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'fx.js', 'journal.js', 'stamp.js', 'trips.js', 'notes.js', 'share.js', 'passport.js', 'mascot.js', 'sound.js', 'manifest.webmanifest', 'CHANGELOG.md',
   'icons/icon.svg', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
-  'data/lines.json', 'data/news.json', 'data/mixes.json'];
+  'data/lines.json', 'data/news.json', 'data/demo.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -22,7 +22,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   const url = new URL(request.url);
-  // Google Fonts are cached too, for an app that adds one (the skeleton uses system fonts).
+  // Google Fonts are cached too, for an app that adds one (Bitácora uses system fonts).
   const fonts = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (request.method !== 'GET' || (url.origin !== location.origin && !fonts)) return;
   e.respondWith(fetch(request, fonts ? {} : { cache: 'no-cache' })

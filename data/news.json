@@ -3,11 +3,11 @@
     "id": 1,
     "version": "0.1.0",
     "date": "2026-12-05",
-    "emoji": "🧪",
+    "emoji": "📮",
     "text": {
-      "es": "¡Abrimos! Conoce a Sello.",
-      "ca": "Obrim! Coneix Sello.",
-      "en": "We are open! Meet Sello."
+      "es": "¡Abrimos! Apunta tus vuelos, trenes y alojamientos, llévalos sin conexión y sella cada parada con Sello.",
+      "ca": "Obrim! Apunta els vols, trens i allotjaments, porta’ls sense connexió i segella cada parada amb en Sello.",
+      "en": "We are open! Write down your flights, trains and stays, carry them offline and stamp every stop with Sello."
     }
   }
 ]

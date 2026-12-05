@@ -1,11 +1,13 @@
 // The app in a real browser (Google Chrome through playwright-core): node scripts/test-browser.mjs
 // Needs `npm install` once (dev tooling only: the app itself has no dependencies) and Google Chrome.
 // Covers: the intro (plays, never flashes the hub, a tap skips it, no replay, ?intro, reduced motion), the language
-// switch, the example feature, the footer, What's new, mute and install help, the update flow and offline, and
-// that nothing is cut off at 320×568 and 390×844 in light and dark. Any page error fails the test.
+// switch, a journal from the first page to a stamp in the passport, notes with a photo, sharing by link and by file
+// between two phones, the footer, What's new, mute and install help, the update flow and offline, and that nothing
+// is cut off at 320×568 and 390×844 in light and dark. Any page error fails the test.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { deflateSync, crc32 } from 'node:zlib';
 import { serve, ROOT } from './serve.mjs';
 
 let chromium;
@@ -81,21 +83,91 @@ async function clearOfNav(page, where) {
   assert.ok(gap >= 0, `${where}: the footer is under the bottom nav (${gap}px)`);
 }
 const SHELL = ['.top', '.brand', '.langs', '#muteBtn', '.foot .ver', '.nav a'];
+// A ticket time some hours from now, as the forms take it ('YYYY-MM-DDTHH:MM', the phone's own clock).
+const pad = (n) => String(n).padStart(2, '0');
+const when = (hours) => { const d = new Date(Date.now() + hours * 3600e3); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const trips = (page) => stored(page, 'trips');
+// A small real picture (PNG, 40 × 30, one colour), as the camera would give.
+const PNG = (() => {
+  const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type), data]), out = Buffer.alloc(body.length + 8); out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4); return out; };
+  const head = Buffer.alloc(13); head.writeUInt32BE(40, 0); head.writeUInt32BE(30, 4); head.set([8, 2, 0, 0, 0], 8);
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(120, 0x7a)]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.concat(Array(30).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+})();
+async function demo(page) { // the hub, then the example trip
+  await hub(page);
+  await page.locator('[data-act=demo]').click();
+  await page.locator('.plan').waitFor();
+}
+async function newTrip(page, name) {
+  await page.locator('#newTrip').click();
+  await page.locator('input[name=name]').fill(name);
+  await page.locator('form[data-form=trip] button[type=submit]').click();
+  await page.locator('.cover').waitFor();
+}
+async function addLeg(page, { from, to, dep, arr, code }) {
+  await page.locator('#addLeg').click();
+  await page.locator('input[name=from]').fill(from);
+  await page.locator('input[name=to]').fill(to);
+  await page.locator('input[name=dep]').fill(dep);
+  if (arr) await page.locator('input[name=arr]').fill(arr);
+  if (code) await page.locator('input[name=code]').fill(code);
+  await page.locator('form[data-form=leg] button[type=submit]').click();
+}
 
 // ---------- every screen at both phone sizes, light and dark ----------
 for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [false, true]) {
-  await test('screens fit: hub, lab with a result, What\'s new, changelog', { width, height, dark }, async (page) => {
+  await test('screens fit: hub, journal, leg, stay, forms, notes, sharing, passport, What\'s new, changelog', { width, height, dark }, async (page) => {
     await hub(page);
-    await fits(page, [...SHELL, '.hero', '.mascot', '.bubble', '.lab-card', '.lab-card .btn', '#installBtn'], 'hub');
+    await fits(page, [...SHELL, '.hero', '.mascot', '.bubble', '.blank', '#newTrip', '[data-act=demo]', '.open-file', '#installBtn'], 'empty hub');
     await clearOfNav(page, 'hub');
-    await page.locator('.nav a[href="#/lab"]').click();
-    await page.locator('.elements').waitFor();
-    await page.locator('[data-act=pick][data-id=earth]').click();
-    await page.locator('[data-act=pick][data-id=air]').click();
-    await page.locator('#mixBtn').click();
-    await page.locator('#result').waitFor();
-    await fits(page, [...SHELL, '.bench', '.slot', '.element', '#mixBtn', '#result', '.found li', '.toast'], 'lab after a mix');
-    await clearOfNav(page, 'lab');
+    await page.locator('[data-act=demo]').click();
+    await page.locator('.plan').waitFor();
+    await fits(page, [...SHELL, '.cover', '.cover-label', '.dividers a', '.day', '.ticket', '.tk-main b', '.tk-main small', '.tag', '.outrow', '#addLeg', '#addStay', '.toast'], 'journal');
+    await clearOfNav(page, 'journal');
+    await page.locator('.ticket').first().click();
+    await page.locator('#stampBtn').click();
+    await page.locator('#stamp').waitFor();
+    await page.waitForTimeout(600); // the stamp has landed
+    await fits(page, [...SHELL, '.back', '.sheet', '.kicker', '.route', '.times', '.field', '.item-notes', '#stamp', '#editItem', '#delItem', '.toast'], 'leg, stamped');
+    await page.locator('#delItem').click(); // the first tap only asks
+    await fits(page, ['#delItem'], 'the "sure?" button');
+    await page.locator('#editItem').click();
+    await page.locator('form[data-form=leg]').waitFor();
+    await fits(page, [...SHELL, '.title', '.form', '.modes span', '.f', '.f input', '.f textarea', '.btn.big'], 'leg form');
+    await page.locator('.back').click();
+    await page.locator('.back').click();
+    await page.locator('.tag').first().click();
+    await page.locator('.contacts').waitFor();
+    await fits(page, [...SHELL, '.sheet', '.route', '.times', '.contact', '.contact > b', '.chip', '.field', '.item-notes', '#stampBtn'], 'stay');
+    await clearOfNav(page, 'stay');
+    await page.locator('#editItem').click();
+    await page.locator('form[data-form=stay]').waitFor();
+    await fits(page, [...SHELL, '.form', '.pair', '.f', '.f textarea', '.btn.big'], 'stay form'); // not the inputs: a long email scrolls inside its line, as it should
+    await page.goto(`${URL_}#/trip`);
+    await page.locator('.dividers a').nth(1).click();
+    await page.locator('.note-form').waitFor();
+    await page.locator('#photoInput').setInputFiles({ name: 'door.png', mimeType: 'image/png', buffer: PNG });
+    await page.locator('textarea[name=text]').fill('La puerta azul, segundo timbre. Contraseña del wifi: riad-dar-tinta-2026-invitados');
+    await page.locator('#noteSave').click();
+    await page.locator('.polaroid img[src^="blob:"]').waitFor();
+    await fits(page, [...SHELL, '.note-form', '#photoPick', '#noteSave', '.scrap', '.scrap p', '.polaroid', '.polaroid p', '.shot'], 'notes');
+    await page.locator('.dividers a').nth(2).click();
+    await page.waitForFunction(() => document.getElementById('shareLink')?.value.includes('#/import/'));
+    await fits(page, [...SHELL, '.lead', '.share-card', '.share-card h2', '#shareLink', '#sendLink', '#copyLink', '#sendFile'], 'sharing');
+    const link = await page.locator('#shareLink').inputValue();
+    await page.goto(link);
+    await page.locator('#keepBtn').waitFor();
+    await fits(page, [...SHELL, '.title', '.cover', '.lead', '#keepBtn'], 'a journal that arrived');
+    await page.goto(`${URL_}#/passport`);
+    await page.locator('.stamps').waitFor();
+    await fits(page, [...SHELL, '.title', '.day', '.stamps .stamp'], 'passport');
+    await page.goto(`${URL_}#/edit/new`);
+    await fits(page, [...SHELL, '.form', '.covers span', '.btn.big'], 'journal form');
+    await page.goto(URL_);
+    await page.locator('.next').waitFor();
+    await fits(page, [...SHELL, '.hero', '.next', '.next-title', '.next-sub', '.count', '.book', '.book-label', '.book .pill', '#newTrip'], 'hub with a journal');
+    await clearOfNav(page, 'hub with a journal');
     await page.goto(`${URL_}#/news`);
     await fits(page, [...SHELL, '.news li', '.news p'], 'What\'s new');
     await page.locator('a[href="#/changelog"]').click();
@@ -122,73 +194,250 @@ await test('intro: plays with no flash of the hub, a tap skips it, no replay, ?i
   await page.locator('#intro').waitFor();
   assert.ok(await playing(page), '?intro forces the intro');
   await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 3000 }); // it ends by itself, in about 2 s
-  await page.locator('.lab-card').click(); // the hub works after the intro: nothing left on top of it
-  await page.locator('.elements').waitFor();
+  await page.locator('#newTrip').click(); // the hub works after the intro: nothing left on top of it
+  await page.locator('form[data-form=trip]').waitFor();
 });
 await test('intro: never on a deep link', {}, async (page) => {
-  await page.goto(`${URL_}#/lab`);
-  await page.locator('.elements').waitFor();
+  await page.goto(`${URL_}#/passport`);
+  await page.locator('.title').waitFor();
   assert.ok(!(await playing(page)) && !(await page.locator('#intro').count()), 'no intro outside the hub');
 });
 await test('reduced motion: no intro even with ?intro, no bursts', { motion: 'reduce' }, async (page) => {
   await page.goto(`${URL_}?intro`);
   await page.locator('.hero').waitFor();
   assert.ok(!(await playing(page)) && !(await page.locator('#intro').count()), 'no intro with reduced motion');
-  await page.goto(`${URL_}#/lab`);
-  for (const id of ['water', 'water']) await page.locator(`[data-act=pick][data-id=${id}]`).click();
-  await page.locator('#mixBtn').click();
-  await page.locator('#result').waitFor();
-  assert.equal(await page.locator('.fx-bubble, .fx-star').count(), 0, 'no burst with reduced motion');
+  await page.locator('[data-act=demo]').click();
+  await page.locator('.ticket').first().click();
+  await page.locator('#stampBtn').click();
+  await page.locator('#stamp').waitFor();
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.fx-drop, .fx-star').count(), 0, 'no burst with reduced motion');
 });
 
 // ---------- languages ----------
 await test('languages: ES from the phone, EN and CA by tap, remembered', {}, async (page) => {
-  await hub(page);
+  await demo(page);
+  await page.goto(URL_);
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'es', 'Spanish from the phone\'s language');
-  assert.equal((await page.locator('.nav a').first().innerText()).trim().split('\n').pop(), 'Inicio');
+  assert.equal((await page.locator('.nav a').first().innerText()).trim().toLowerCase(), 'inicio');
+  assert.match(await page.locator('.book').innerText(), /Marruecos en tren/, 'the example trip is written in the language it was made in');
   await page.locator('.langs [data-lang=en]').click();
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
-  assert.match(await page.locator('.nav').innerText(), /Home[\s\S]*Lab/);
-  assert.match(await page.locator('.lab-card').innerText(), /Discovered: 0 of 10/);
+  assert.match(await page.locator('.nav').innerText(), /Home[\s\S]*Trip[\s\S]*Passport/i);
+  assert.match(await page.locator('.sec').innerText(), /My journals/i);
+  assert.match(await page.locator('.next .kicker').innerText(), /Next up/i);
   assert.equal(await page.locator('.langs [data-lang=en]').getAttribute('aria-pressed'), 'true');
   await page.reload();
   await page.locator('.hero').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'en', 'the choice is remembered');
   await page.locator('.langs [data-lang=ca]').click();
-  assert.match(await page.locator('.lab-card').innerText(), /Descoberts: 0 de 10/);
+  assert.match(await page.locator('.sec').innerText(), /Els meus quaderns/i);
   assert.equal(await stored(page, 'lang'), 'ca');
 });
 
-// ---------- the example feature ----------
-await test('lab: pick, mix, discover, saved, the mascot speaks, an effect plays, restart', {}, async (page) => {
+// ---------- a journal, from the first page to a stamp ----------
+await test('journal: new, a leg and a stay in order, next up, details, stamp, passport, edit, delete', {}, async (page) => {
   await hub(page);
   await page.locator('.langs [data-lang=en]').click();
-  await page.locator('.nav a[href="#/lab"]').click();
-  assert.ok(await page.locator('#mixBtn').isDisabled(), 'Mix waits for two elements');
-  await page.locator('[data-act=pick][data-id=water]').click();
-  await page.locator('[data-act=pick][data-id=fire]').click();
-  assert.match(await page.locator('.slot').first().getAttribute('aria-label'), /Slot 1: Water/);
-  await page.locator('#mixBtn').click();
-  assert.match(await page.locator('#result').innerText(), /Steam/);
-  assert.ok(await page.locator('.fx-bubble').count() > 0, 'bubbles burst from a new discovery');
-  assert.match(await page.locator('#toast').innerText(), /Steam/, 'Sello says a line with the result');
-  assert.deepEqual(await stored(page, 'found'), ['steam'], 'saved under the app\'s prefix');
-  assert.match(await page.locator('.sec').innerText(), /1 of 10/);
-  await page.locator('[data-act=pick][data-id=fire]').click(); // the other order is the same mix
-  await page.locator('[data-act=pick][data-id=water]').click();
-  await page.locator('#mixBtn').click();
-  assert.deepEqual(await stored(page, 'found'), ['steam'], 'a mix found twice counts once');
-  await page.locator('[data-act=pick][data-id=air]').click(); // a tap on a full slot empties it
-  await page.locator('.slot').first().click();
-  assert.equal(await page.locator('.slot.full').count(), 0);
+  assert.equal(await page.locator('.next').count(), 0, 'nothing is next with no journals');
+  await newTrip(page, 'Lisbon');
+  assert.match(await page.locator('#toast').innerText(), /journal|Page one/i, 'Sello greets a new journal');
+  assert.match(await page.locator('.blank').innerText(), /blank/);
+  await page.locator('#addStay').click(); // the stay first: the plan must still come out in order
+  await page.locator('input[name=name]').fill('Casa do Sello');
+  await page.locator('input[name=address]').fill('Rua da Tinta 7, Lisboa');
+  await page.locator('input[name=inDay]').fill(when(30).slice(0, 10));
+  await page.locator('input[name=outDay]').fill(when(100).slice(0, 10));
+  await page.locator('input[name=phone]').fill('+351 21 000 00 07');
+  await page.locator('input[name=email]').fill('ola@casa.example');
+  await page.locator('form[data-form=stay] button[type=submit]').click();
+  await page.locator('.tag').waitFor();
+  await addLeg(page, { from: 'Madrid', to: 'Lisboa', dep: when(-3), arr: when(-1), code: 'TP 1013' });
+  await page.locator('.ticket').waitFor();
+  await addLeg(page, { from: 'Lisboa', to: 'Porto', dep: when(50), arr: when(53) });
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 2);
+  const order = await page.locator('.plan .tk-main b, .plan .outrow span').allInnerTexts();
+  assert.deepEqual(order.map((s) => s.replace(/\s+/g, ' ').replace(/ · .*/, '')), ['Madrid → Lisboa', 'Casa do Sello', 'Lisboa → Porto', 'Check-out from Casa do Sello'], 'the plan is in order of time');
+  assert.equal((await trips(page))[0].items.length, 3, 'saved under the app\'s prefix');
+
+  await page.locator('#addLeg').click(); // an arrival before the departure is refused, and nothing is saved
+  await page.locator('input[name=from]').fill('A'); await page.locator('input[name=to]').fill('B');
+  await page.locator('input[name=dep]').fill(when(10)); await page.locator('input[name=arr]').fill(when(5));
+  await page.locator('form[data-form=leg] button[type=submit]').click();
+  assert.match(await page.locator('#toast').innerText(), /arrival cannot be before/);
+  assert.equal((await trips(page))[0].items.length, 3);
+
+  await page.goto(URL_); // the hub: what is next, with a countdown, and the shelf
+  assert.match(await page.locator('.next').innerText(), /Next up · Lisbon[\s\S]*Casa do Sello/i);
+  assert.match(await page.locator('.book').innerText(), /Lisbon[\s\S]*Under way/i);
+  await page.locator('.next-link').click();
+  await page.locator('.contacts').waitFor();
+  assert.match(await page.locator('.contact[href^="tel:"]').getAttribute('href'), /^tel:\+351210000007$/, 'the phone is one tap away');
+  assert.equal(await page.locator('.contact[href^="mailto:"]').getAttribute('href'), 'mailto:ola@casa.example');
+  assert.match(await page.locator('.contact-acts a').getAttribute('href'), /google\.com\/maps\/search\/\?api=1&query=Casa%20do%20Sello%2C%20Rua/);
+  assert.equal(await page.locator('#stampBtn').count(), 0, 'a stay that has not started cannot be stamped');
+  assert.match(await page.locator('.stamp-area').innerText(), /once it starts/);
+
+  await page.locator('.back').click();
+  await page.locator('.ticket').first().click(); // the leg that already left
+  await page.locator('.sheet.is-leg').waitFor();
+  assert.match(await page.locator('.field').first().innerText(), /TP 1013/);
+  await page.locator('#stampBtn').click();
+  await page.locator('#stamp svg').waitFor();
+  assert.match(await page.locator('#toast').innerText(), /Lisboa/, 'Sello names the place it stamped');
+  await page.waitForFunction(() => document.querySelectorAll('.fx-drop').length > 0, null, { timeout: 2000 }); // ink flies from a fresh stamp
+  const item = (await trips(page))[0].items.find((i) => i.from === 'Madrid');
+  assert.match(item.stamped, /^\d{4}-\d{2}-\d{2}$/, 'the stamp is saved with its date');
+  assert.equal(await page.locator('#stampBtn').count(), 0, 'one stamp for each');
+  await page.locator('.back').click();
+  await page.locator('.ticket .done').waitFor(); // the plan marks what is stamped
+  await page.locator('.nav a[href="#/passport"]').click();
+  await page.locator('#stampCount').waitFor();
+  assert.match(await page.locator('#stampCount').innerText(), /One stamp/);
+  await page.locator('.stamps .stamp').click(); // a stamp opens what it was for
+  await page.locator('#stamp svg').waitFor();
+
+  await page.locator('#editItem').click(); // editing keeps the stamp
+  await page.locator('input[name=seat]').fill('12A');
+  await page.locator('form[data-form=leg] button[type=submit]').click();
+  await page.locator('.sheet').waitFor();
+  assert.match(await page.locator('.fields').innerText(), /12A/);
+  assert.equal(await page.locator('#stamp svg').count(), 1);
   await page.reload();
-  await page.locator('.found').waitFor();
-  assert.equal(await page.locator('.found li.on').count(), 1, 'a reload keeps the discovery');
-  await page.goto(URL_);
-  assert.match(await page.locator('.lab-card').innerText(), /1 of 10/, 'the hub card shows the progress');
-  await page.goto(`${URL_}#/lab`);
-  await page.locator('[data-act=restart]').click();
-  assert.equal(await stored(page, 'found'), null, 'start again clears it');
+  await page.locator('#stamp svg').waitFor(); // a reload keeps everything
+
+  await page.locator('#delItem').click(); // deleting takes two taps
+  assert.match(await page.locator('#delItem').innerText(), /Sure/i);
+  assert.equal((await trips(page))[0].items.length, 3);
+  await page.locator('#delItem').click();
+  await page.locator('.plan').waitFor();
+  assert.equal((await trips(page))[0].items.length, 2);
+  await page.locator('.nav a[href="#/trip"]').click(); // the Trip tab opens the journal you had open
+  await page.locator('.cover').waitFor();
+  assert.match(await page.locator('.cover').innerText(), /Lisbon/);
+  await page.locator('.cover-edit').click();
+  await page.locator('input[name=name]').fill('Lisbon and Porto');
+  await page.locator('.covers label').nth(2).click();
+  await page.locator('form[data-form=trip] button[type=submit]').click();
+  await page.locator('.cover.cover-2').waitFor();
+  assert.match(await page.locator('.cover.cover-2').innerText(), /Lisbon and Porto/);
+  await page.locator('.cover-edit').click();
+  await page.locator('#delTrip').waitFor();
+  await page.locator('#delTrip').click();
+  await page.locator('#delTrip').click();
+  await page.locator('.hero').waitFor();
+  assert.deepEqual(await trips(page), [], 'the journal is gone');
+});
+
+// ---------- notes ----------
+await test('notes: text, a photo kept on the phone, zoom, an empty note is refused, delete', {}, async (page) => {
+  await demo(page);
+  await page.locator('.dividers a').nth(1).click();
+  await page.locator('.note-form').waitFor();
+  assert.equal(await page.locator('.scrap').count(), 2, 'the example trip has two notes');
+  await page.locator('#noteSave').click();
+  assert.match(await page.locator('#toast').innerText(), /Escribe algo/);
+  await page.locator('textarea[name=text]').fill('Wifi: tinta2026');
+  await page.locator('#noteSave').click();
+  await page.waitForFunction(() => document.querySelectorAll('.scrap').length === 3);
+  assert.match(await page.locator('.scrap').first().innerText(), /Wifi: tinta2026/, 'the newest note is on top');
+  await page.locator('#photoInput').setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: PNG });
+  assert.match(await page.locator('#photoPick').innerText(), /Foto lista/i);
+  await page.locator('#noteSave').click(); // a photo alone is a note too
+  await page.locator('.polaroid img[src^="blob:"]').waitFor();
+  const note = (await trips(page))[0].notes.at(-1);
+  assert.ok(note.photo && !note.text, 'the note keeps only the photo\'s id');
+  assert.ok(!JSON.stringify(await trips(page)).includes('data:image'), 'the picture itself is not in localStorage');
+  assert.match(await page.locator('.dividers a').nth(1).innerText(), /\(4\)/);
+  await page.reload();
+  await page.locator('.polaroid img[src^="blob:"]').waitFor(); // still there after a reload
+  assert.ok(await page.locator('.polaroid img').evaluate((img) => img.decode().then(() => img.naturalWidth > 0)), 'the photo is a real picture');
+  await page.locator('.shot').click();
+  assert.ok(await page.locator('.shot.zoomed').count(), 'a tap shows the photo large');
+  await page.locator('.shot').click();
+  const del = page.locator('.polaroid [data-act=delNote]');
+  await del.click(); await del.click();
+  await page.waitForFunction(() => !document.querySelector('.polaroid'));
+  assert.equal(await page.evaluate((id) => new Promise((ok) => { const r = indexedDB.open(id, 1); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').count(); q.onsuccess = () => ok(q.result); }; }), STORE), 0, 'the photo is deleted with its note');
+});
+
+// ---------- sharing between two phones ----------
+await test('share: a link carries the plan to another phone; sharing again updates it and keeps their stamps', {}, async (page, ctx) => {
+  await demo(page);
+  await page.locator('.dividers a').nth(2).click();
+  await page.waitForFunction(() => document.getElementById('shareLink')?.value.includes('#/import/'));
+  const link = await page.locator('#shareLink').inputValue();
+  assert.ok(link.startsWith(`${URL_}#/import/1.`) && link.length < 3000, `a link short enough to send (${link.length})`);
+  assert.ok(!(await page.locator('#sendLink').isDisabled()));
+
+  const other = await (await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', hasTouch: true, serviceWorkers: 'block' })).newPage();
+  const errors = []; other.on('pageerror', (e) => errors.push(e.message));
+  await other.addInitScript((id) => localStorage.setItem(`${id}.mute`, 'true'), STORE);
+  await other.goto(link);
+  assert.match(await other.locator('.cover').innerText(), /Marruecos en tren[\s\S]*3 legs · 2 stays · 2 notes/);
+  assert.equal(await other.evaluate(() => document.documentElement.classList.contains('intro')), false, 'no intro in front of a journal that arrived');
+  await other.locator('#keepBtn').click();
+  await other.locator('.plan').waitFor();
+  assert.ok(!other.url().includes('import'), 'the long link leaves the address bar');
+  assert.equal(await other.locator('.ticket').count(), 3);
+  const theirs = await stored(other, 'trips');
+  assert.equal(theirs[0].id, (await trips(page))[0].id, 'the same journal on both phones');
+  await other.locator('.ticket').first().click();
+  await other.locator('#stampBtn').click();
+  await other.locator('#stamp svg').waitFor();
+
+  await page.locator('.dividers a').first().click(); // the plan changes on the first phone, and is shared again
+  await page.locator('#addLeg').waitFor();
+  await addLeg(page, { from: 'Fez', to: 'Meknes', dep: when(60) });
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 4);
+  await page.locator('.dividers a').nth(2).click();
+  await page.waitForFunction(() => document.getElementById('shareLink')?.value.includes('#/import/'));
+  await other.goto(await page.locator('#shareLink').inputValue());
+  assert.match(await other.locator('.lead').innerText(), /already have this journal/);
+  assert.match(await other.locator('#keepBtn').innerText(), /Update my copy/i);
+  await other.locator('#keepBtn').click();
+  await other.locator('.plan').waitFor();
+  assert.equal(await other.locator('.ticket').count(), 4, 'the new leg arrived');
+  assert.equal(await other.locator('.ticket .done').count(), 1, 'their stamp is still there');
+  assert.equal((await stored(other, 'trips')).length, 1, 'updated, not copied twice');
+
+  await other.goto(`${URL_}#/import/1.broken`);
+  assert.match(await other.locator('.blank').innerText(), /holds no journal/);
+  assert.deepEqual(errors, [], 'no errors on the other phone');
+  await other.context().close();
+});
+await test('share: a file carries the photos too, and a file that is not a journal is refused', {}, async (page) => {
+  await demo(page);
+  await page.locator('.dividers a').nth(1).click();
+  await page.locator('#photoInput').setInputFiles({ name: 'door.png', mimeType: 'image/png', buffer: PNG });
+  await page.locator('textarea[name=text]').fill('The blue door');
+  await page.locator('#noteSave').click();
+  await page.locator('.polaroid img[src^="blob:"]').waitFor();
+  await page.locator('.dividers a').nth(2).click();
+  await page.locator('#sendFile').waitFor();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#sendFile').click()]);
+  assert.equal(download.suggestedFilename(), 'marruecos-en-tren.bitacora.json');
+  const file = readFileSync(await download.path(), 'utf8'), box = JSON.parse(file);
+  assert.equal(Object.keys(box.photos).length, 1, 'the photo is inside the file');
+  assert.ok(box.trip.items.every((i) => !i.stamped));
+
+  const other = await (await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', hasTouch: true, serviceWorkers: 'block' })).newPage();
+  const errors = []; other.on('pageerror', (e) => errors.push(e.message));
+  await other.addInitScript((id) => localStorage.setItem(`${id}.mute`, 'true'), STORE);
+  await other.goto(URL_);
+  await other.locator('.hero').waitFor();
+  await other.locator('#fileInput').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"other","trip":{}}') });
+  await other.waitForFunction(() => /not a Bitácora journal/.test(document.getElementById('toast').textContent));
+  assert.equal(await stored(other, 'trips'), null);
+  await other.locator('#fileInput').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer: Buffer.from(file) });
+  await other.locator('.plan').waitFor();
+  await other.locator('.dividers a').nth(1).click();
+  await other.locator('.note-form').waitFor();
+  await other.locator('.polaroid img[src^="blob:"]').waitFor();
+  assert.match(await other.locator('.polaroid').innerText(), /The blue door/);
+  assert.ok(await other.locator('.polaroid img').evaluate((img) => img.decode().then(() => img.naturalWidth > 0)), 'the photo arrived whole');
+  assert.deepEqual(errors, [], 'no errors on the other phone');
+  await other.context().close();
 });
 
 // ---------- the shell ----------
@@ -219,12 +468,18 @@ await test('shell: footer, What\'s new, mute, install help, mascot', {}, async (
   await page.locator('#heroMascot').click();
   await page.waitForTimeout(50);
   assert.notEqual(await page.locator('#bubble').innerText(), before, 'a tap on Sello gets a new line');
+  await page.goto(`${URL_}#/trip`); // the Trip tab with nothing to open, and pages that no longer exist
+  assert.match(await page.locator('.blank').innerText(), /No hay ningún cuaderno abierto/);
+  await page.goto(`${URL_}#/item/nope/nope`);
+  assert.match(await page.locator('.blank').innerText(), /ya no existe/);
 });
 
 // ---------- updates and offline (a real service worker) ----------
 await test('updates: no reload on first install, waits while busy, reloads once, works offline', { sw: true }, async (page, ctx) => {
   bumped = false;
-  await hub(page);
+  await demo(page); // a journal on the phone before the network goes
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 });
   await page.evaluate(() => { window.__same = 1; });
   await page.waitForTimeout(400);
@@ -246,9 +501,12 @@ await test('updates: no reload on first install, waits while busy, reloads once,
   await ctx.setOffline(true);
   await page.reload();
   await page.locator('.hero').waitFor();
-  await page.goto(`${URL_}#/lab`);
-  await page.locator('.elements .element').first().waitFor();
-  assert.equal(await page.locator('.element').count(), 4, 'offline, the app and its data load from the cache');
+  assert.match(await page.locator('.next').innerText(), /Marruecos en tren/i, 'offline, the hub still knows what is next');
+  await page.locator('.book').click();
+  await page.locator('.plan').waitFor();
+  assert.equal(await page.locator('.ticket').count(), 3, 'offline, the app loads from the cache and the journal from the phone');
+  await page.locator('.tag').first().click();
+  await page.locator('.contact[href^="tel:"]').waitFor(); // the phone number you need with no signal
   await ctx.setOffline(false);
 });
 

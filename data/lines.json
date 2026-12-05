@@ -1,32 +1,47 @@
 {
   "hello": {
-    "es": ["¡Hola! Soy Sello. Bienvenido al laboratorio.", "¡Burbujas listas! ¿Qué inventamos hoy?", "Un matraz, tres idiomas y muchas ganas de mezclar.", "¡Ciencia y diversión, a partes iguales!"],
-    "ca": ["Hola! Sóc en Sello. Benvingut al laboratori.", "Bombolles a punt! Què inventem avui?", "Un matràs, tres idiomes i moltes ganes de barrejar.", "Ciència i diversió, a parts iguals!"],
-    "en": ["Hi! I am Sello. Welcome to the lab.", "Bubbles ready! What shall we invent today?", "One flask, three languages and a big wish to mix.", "Science and fun, in equal parts!"]
+    "es": ["¡Hola! Soy Sello. Tu viaje, siempre a mano.", "Billetes, camas y teléfonos. Todo en el cuaderno.", "Sin cobertura también funciono. Soy de madera.", "¿A dónde vamos? Yo llevo la tinta."],
+    "ca": ["Hola! Sóc en Sello. El teu viatge, sempre a mà.", "Bitllets, llits i telèfons. Tot al quadern.", "Sense cobertura també funciono. Sóc de fusta.", "On anem? Jo porto la tinta."],
+    "en": ["Hi! I am Sello. Your trip, always at hand.", "Tickets, beds and phone numbers. All in the journal.", "I work with no signal too. I am made of wood.", "Where are we going? I will bring the ink."]
   },
   "poke": {
-    "es": ["¡Eh, que me agitas las burbujas!", "¡Cuidado, soy de cristal!", "¡Glup! Eso hace cosquillas."],
-    "ca": ["Ei, que em sacseges les bombolles!", "Compte, sóc de vidre!", "Glup! Això fa pessigolles."],
-    "en": ["Hey, you are shaking my bubbles!", "Careful, I am made of glass!", "Glug! That tickles."]
+    "es": ["¡Cuidado, que mancho!", "¡Ay! Me has dejado sin tinta.", "Eso hace cosquillas en el mango."],
+    "ca": ["Compte, que taco!", "Ai! M'has deixat sense tinta.", "Això fa pessigolles al mànec."],
+    "en": ["Careful, I leave marks!", "Ouch! You squeezed my ink out.", "That tickles my handle."]
   },
-  "lab": {
-    "es": ["Elige dos elementos y mézclalos.", "¿Qué saldrá esta vez? ¡A mezclar!"],
-    "ca": ["Tria dos elements i barreja'ls.", "Què en sortirà aquesta vegada? A barrejar!"],
-    "en": ["Pick two elements and mix them.", "What will come out this time? Let's mix!"]
+  "tripNew": {
+    "es": ["¡Cuaderno nuevo! Huele a viaje.", "Página uno. Apunta el primer trayecto."],
+    "ca": ["Quadern nou! Fa olor de viatge.", "Pàgina u. Apunta el primer trajecte."],
+    "en": ["A new journal! It smells of travel.", "Page one. Write down the first leg."]
   },
-  "discover": {
-    "es": ["¡Eureka! Has descubierto {name}.", "¡Nuevo descubrimiento! Es {name}.", "¡Burbujas de alegría! Sale {name}."],
-    "ca": ["Eureka! Has descobert {name}.", "Descobriment nou! És {name}.", "Bombolles d'alegria! Surt {name}."],
-    "en": ["Eureka! You found {name}.", "A new discovery! It is {name}.", "Bubbles of joy! Out comes {name}."]
+  "demo": {
+    "es": ["Mira este viaje de ejemplo. Toca lo que quieras."],
+    "ca": ["Mira aquest viatge d'exemple. Toca el que vulguis."],
+    "en": ["Have a look at this example trip. Tap anything."]
   },
-  "again": {
-    "es": ["{name} otra vez. Prueba otra mezcla.", "Esto ya lo tenemos: {name}."],
-    "ca": ["{name} un altre cop. Prova una altra barreja.", "Això ja ho tenim: {name}."],
-    "en": ["{name} again. Try another mix.", "We already have this one: {name}."]
+  "saved": {
+    "es": ["Apuntado con buena letra.", "Guardado en el cuaderno."],
+    "ca": ["Apuntat amb bona lletra.", "Desat al quadern."],
+    "en": ["Written down in my best hand.", "Saved in the journal."]
   },
-  "all": {
-    "es": ["¡Lo has descubierto todo! Eres un genio del laboratorio."],
-    "ca": ["Ho has descobert tot! Ets un geni del laboratori."],
-    "en": ["You found everything! You are a lab genius."]
+  "note": {
+    "es": ["Nota guardada. No se pierde.", "Otra página para el recuerdo."],
+    "ca": ["Nota desada. No es perd.", "Una altra pàgina per al record."],
+    "en": ["Note saved. It will not get lost.", "One more page to remember."]
+  },
+  "stamp": {
+    "es": ["¡Pum! {place}, sellado.", "¡Tinta fresca! {place} ya es tuyo.", "Otro sello para el pasaporte: {place}."],
+    "ca": ["Pum! {place}, segellat.", "Tinta fresca! {place} ja és teu.", "Un altre segell per al passaport: {place}."],
+    "en": ["Thump! {place}, stamped.", "Fresh ink! {place} is yours now.", "One more stamp for the passport: {place}."]
+  },
+  "share": {
+    "es": ["Enviado. Buen viaje a los dos."],
+    "ca": ["Enviat. Bon viatge a tots dos."],
+    "en": ["Sent. Safe travels to you both."]
+  },
+  "imported": {
+    "es": ["¡Cuaderno recibido! Ya está en tu estantería.", "Ya lo tienes, también sin conexión."],
+    "ca": ["Quadern rebut! Ja és al teu prestatge.", "Ja el tens, també sense connexió."],
+    "en": ["Journal received! It is on your shelf now.", "You have it now, offline too."]
   }
 }

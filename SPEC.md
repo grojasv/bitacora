@@ -1,35 +1,72 @@
 # Bitácora: spec (v1)
 
-The template every RV Labs app starts from. Replace this page with the new app's plan: keep the headings, fill in the
-sections, delete what does not apply. Decisions are made with Guille and dated; the code follows this page, not the other way round.
+The plan and the decisions. Decisions are made with Guille and dated; the code follows this page, not the other way round.
 
 ## Goal
-What the app is for, for whom, in two or three numbered points. The first one is most of the value.
+1. **The key points of a trip in two taps, with no signal:** what leaves when and from where, where you sleep, and how to reach them (phone, email, address, booking reference).
+2. **It feels like an old travel journal:** paper, ink, ticket stubs, luggage tags, and a stamp for every stop.
+3. **A trip can be handed to a travel companion** with no account and no server.
 
-For the skeleton:
-1. **A new app starts in minutes**, with the shell, the intro, the service worker and the checks already working.
-2. **One written standard** (the [RV Labs conventions](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/CONVENTIONS.md)) that the five apps are measured against (`scripts/audit.mjs`).
-3. Keep the demo tiny: one feature that shows how a screen plugs in, and nothing else.
+It replaces an older project, [offline_journey_journal](https://github.com/grojasv/offline_journey_journal) (Flutter, 2023): four tabs
+(departure with a boarding countdown, lodging, arrival, SOS) with the trips written into the code. From it come the countdown,
+the flight card with a seal, and the example trip to Morocco.
 
 ## Decisions
 
 | Topic | Decision |
 |---|---|
-| Audience | Public GitHub template, with a live demo. No accounts; all data stays on the phone. |
-| Repo | `grojasv/bitacora` → `https://grojasv.github.io/bitacora/`. Public, Pages from `main`. |
-| Languages | ES / CA / EN, choice remembered. **ES is the source.** |
-| Mascot | **Sello**, a round lab flask with a face and a blue cork, the RV Labs house mascot. Poses: idle, cheer, think, oops. |
-| Style | A bright lab notebook: graph paper, DOS blue, yellow and cyan from rvlabs.app, ink outlines, offset shadows. Light and dark. |
-| Sound | Soft synthesised effects and Sello's voice (Web Speech). On by default; one mute. |
-| Example feature | The Lab: two elements make one of ten results; discoveries are saved. |
-| Publishing | Guille publishes it as a template after review. |
+| Audience | Anyone who travels. No accounts; all data stays on the phone. |
+| Repo | `grojasv/bitacora` → `https://grojasv.github.io/bitacora/`. Local only until Guille has looked at it (2026-12-05). |
+| Languages | ES / CA / EN, choice remembered. **ES is the source.** What the traveller writes is never translated. |
+| Mascot | **Sello**, a wooden rubber stamp with a face: round knob, brass band, oxblood rubber pad. Poses: idle, cheer (jumps and leaves its mark), think, oops (an ink blot). Chosen 2026-12-05. |
+| Style | An old journal: aged paper with ruled lines, sepia ink, an oxblood leather cover, a serif for titles and a typewriter face for what is printed on a ticket. Dark is the cover by lamplight. System fonts only. |
+| Sound | Soft synthesised effects (a page, a stamp thump) and Sello's voice. On by default; one mute. Routine saves are shown but not spoken. |
+| Journals | Several, one per trip. Each has legs, stays and notes. The first page shows the one whose next moment comes first. |
+| Legs | Flight, train, bus, boat, car. From, to and the departure are required. |
+| Stays | Name and check-in day are required; hours are optional. |
+| Times | **The local time printed on the ticket**, with no time zones. A countdown compares it with the phone's clock, which is right when the phone is where the leg starts. No duration is ever worked out, because it would be wrong across time zones. |
+| Stamps | An item can be stamped once it has started (the leg has left; the check-in day has come), once. The stamp's look comes from the item's id. Stamps are earned: they never travel when a trip is shared. |
+| Notes | Text, a photo, or both (2026-12-05). Photos: long side 1280 px at most, JPEG, in IndexedDB. |
+| Sharing | Chosen 2026-12-05. A **link** carries the plan and the text notes inside the URL after the `#` (never sent to a web server); a **file** carries the photos too. A journal that arrives again replaces the plan and keeps the receiver's stamps and own notes. Anyone who has the link can read the trip. |
+| Privacy | The repo holds only the example trip, with invented names, numbers and addresses. Never a real trip. |
+| Not in v1 | SOS contacts and a documents page (passport, insurance numbers) were offered and not chosen. |
+| Publishing | Guille creates the GitHub repo and turns on Pages after review. |
 
 ## Screens
-- **Hub:** Sello and the speech bubble, a news card when there is news the player has not seen, one card per feature (`App.homeCards`).
-- **Lab** (`#/lab`): two slots, four elements, the Mix button, the result, the discoveries grid, "start again".
+- **Hub** (`#/`): Sello and the speech bubble; next up with a countdown and tonight's stay; the shelf of journals; new journal; open a journal file; the example trip when the shelf is empty.
+- **Journal** (`#/trip/<id>`, or `#/trip` for the one last open): the cover, three dividers (Plan, Notes, Share), the plan by day, add a leg or a stay.
+- **Notes** (`#/trip/<id>/notes`): a new note with an optional photo, then the notes, newest first.
+- **Leg or stay** (`#/item/<trip>/<item>`): every field, the contact buttons, the stamp or the button to stamp, edit, delete (two taps).
+- **Forms** (`#/edit/new`, `#/edit/<trip>`, `#/edit/<trip>/leg`, `#/edit/<trip>/stay`, `#/edit/<trip>/<item>`).
+- **Share** (`#/share/<id>`) and **a journal that arrived** (`#/import/<code>`).
+- **Passport** (`#/passport`): every stamp, journal by journal.
 - **What's new** (`#/news`) and the **changelog** (`#/changelog`), from the footer.
 
 ## Data
+
+### A trip (`journal.js` cleans everything that comes from a form, a link or a file)
+```jsonc
+{ "id": "k3j2…", "name": "Marruecos en tren", "cover": 0,            // cover: 0 to 5
+  "items": [
+    { "id": "…", "kind": "leg", "mode": "flight",                     // flight | train | bus | ferry | car
+      "from": "Palma (PMI)", "to": "Marrakech (RAK)", "dep": "2026-09-03T09:40", "arr": "2026-09-03T11:00",
+      "code": "", "company": "", "seat": "", "gate": "", "ref": "", "notes": "", "stamped": "" },   // stamped: the day, or ""
+    { "id": "…", "kind": "stay", "name": "Riad Dar Tinta", "address": "", "in": "2026-09-03T15:00", "out": "2026-09-06",
+      "phone": "", "email": "", "ref": "", "notes": "", "stamped": "" } ],                          // in/out: with or without an hour
+  "notes": [{ "id": "…", "text": "", "photo": "", "day": "2026-09-03" }] }                          // photo: an id in IndexedDB, or ""
+```
+Limits: 200 items and 200 notes a trip; 80 characters a field (address 200, an item's notes 600, a note 2000).
+
+### A link: `#/import/1.<base64url of the deflated JSON>` (`0.` when the browser cannot compress)
+The trip from `Journal.pack`: no stamps, no photos.
+
+### A file: `<name>.bitacora.json`
+```jsonc
+{ "app": "bitacora", "v": 1, "trip": { … }, "photos": { "<photo id>": "data:image/jpeg;base64,…" } }
+```
+
+### `data/demo.json`: the example trip
+Like a trip, with days counted from today (`"depDay": -1` is yesterday) and texts as `{ es, ca, en }` where they need a translation.
 
 ### `data/lines.json`: the mascot's line pools, keyed by moment
 ```jsonc
@@ -38,28 +75,29 @@ For the skeleton:
 
 ### `data/news.json`: What's new, newest first
 ```jsonc
-[{ "id": 1, "version": "0.1.0", "date": "2026-12-05", "emoji": "🧪", "text": { "es": "…", "ca": "…", "en": "…" } }]
+[{ "id": 1, "version": "0.1.0", "date": "2026-12-05", "emoji": "📮", "text": { "es": "…", "ca": "…", "en": "…" } }]
 ```
 
-### `data/mixes.json`: the example feature
-```jsonc
-{
-  "elements": { "water": { "emoji": "💧", "color": "#54fefe", "name": { "es": "Agua", "ca": "Aigua", "en": "Water" } } },
-  "results": [{ "id": "steam", "n": 5, "of": ["water", "fire"], "emoji": "♨️", "name": { … } }]   // n is stable, never reused
-}
-```
+### On the phone
+`localStorage`, prefix `bitacora.`:
 
-### On the phone (`localStorage`, prefix `bitacora.`)
 | Key | What |
 |---|---|
+| `trips` | every journal, newest first |
+| `last` | the id of the journal last open (the Trip tab) |
 | `lang` | `"es"`, `"ca"` or `"en"` |
 | `mute` | `true` or `false` |
 | `newsSeen` | the newest news id the player has seen |
 | `lastVersion` | the version that ran last time (to say "updated") |
-| `found` | the example feature's discovered result ids |
+
+IndexedDB, database `bitacora`, store `photos`: one JPEG per photo id. The only data outside `localStorage`, because a photo does not fit there.
 
 ## Shell
 Shared with every RV Labs app: see the [RV Labs conventions](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/CONVENTIONS.md).
 
 ## Later
-Ideas that are agreed but not built.
+Ideas, not agreed yet.
+- SOS contacts for a trip (it was in the old app), and a documents page.
+- A backup of every journal in one file.
+- A bundled typewriter font, so Android looks like iPhone.
+- Bringing a booking in from a confirmation email or a boarding pass, instead of typing it.

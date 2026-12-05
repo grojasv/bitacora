@@ -1,5 +1,5 @@
 // Bitácora: effects. The intro, the mascot's small life (eyes that follow a tap, a blink), and bursts of
-// bubbles and stars for good moments. All optional: nothing here changes data, and everything is skipped with
+// ink drops and stars for good moments (a fresh stamp). All optional: nothing here changes data, and everything is skipped with
 // prefers-reduced-motion (style.css also switches every animation off).
 (() => {
   const { t, esc, T, calm } = App;
@@ -10,7 +10,7 @@
   });
 
   // ---------- intro: once per app open, hub only, about 2 s ----------
-  // The <head> script already decided (it adds .intro to <html>, which hides the app). Sello drops in with a splash,
+  // The <head> script already decided (it adds .intro to <html>, which hides the app). Sello drops in with a thump,
   // the name pops in letter by letter, then the hub rises into place. A tap anywhere skips it.
   function intro() {
     const root = document.documentElement;
@@ -26,7 +26,7 @@
         <p class="intro-name">${letters(words.join(' '))} <b>${letters(last)}</b></p>
         <p class="intro-skip">${esc(t('skip'))}</p>
       </div>
-      ${Array.from({ length: 9 }, (_, i) => `<i class="intro-bubble" style="--x:${8 + i * 10.5}%;--d:${(0.15 + (i % 4) * 0.12).toFixed(2)}s;--s:${10 + (i % 3) * 7}px"></i>`).join('')}`;
+      ${[[6, 8, -14, 92], [68, 5, 10, 124], [2, 60, 8, 112], [70, 68, -8, 98], [36, 84, 4, 72]].map(([x, y, r, w], i) => `<i class="intro-mark" style="--x:${x}%;--y:${y}%;--r:${r}deg;--s:${w}px;--d:${(0.2 + i * 0.14).toFixed(2)}s"></i>`).join('')}`;
     document.body.append(el);
     let gone = false;
     const leave = (fast) => {
@@ -41,12 +41,12 @@
     setTimeout(leave, 2000);
   }
 
-  // ---------- bubbles and stars that burst from an element (a discovery, a reward) ----------
-  function burst(from, { n = 14, colors = ['var(--cyan)', 'var(--yellow)', 'var(--pink)', '#fff'] } = {}) {
+  // ---------- ink drops and stars that burst from an element (a fresh stamp) ----------
+  function burst(from, { n = 14, colors = ['var(--brand)', 'var(--gold)', 'var(--blue)', 'var(--green)'] } = {}) {
     if (calm() || !from) return;
     const box = from.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
     for (let i = 0; i < n; i++) {
-      const d = Object.assign(document.createElement('i'), { className: i % 4 ? 'fx-bubble' : 'fx-star' });
+      const d = Object.assign(document.createElement('i'), { className: i % 4 ? 'fx-drop' : 'fx-star' });
       d.style.left = `${x}px`; d.style.top = `${y}px`; d.style.setProperty('--c', colors[i % colors.length]);
       document.body.append(d);
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.4, r = 60 + Math.random() * 70;

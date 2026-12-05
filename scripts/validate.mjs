@@ -1,5 +1,5 @@
 // Checks the data, the strings, the version and the shell: node scripts/validate.mjs
-// - data/*.json: every user-facing text has ES, CA and EN; mixes and news are well formed
+// - data/*.json: every user-facing text has ES, CA and EN; the demo trip and the news are well formed
 // - data/lines.json: spoken lines are short (12 words at most), with no emoji or symbols, same pools in every language
 // - every { es, ca, en } string in the app's scripts has all three languages
 // - one version in app.js, CHANGELOG.md and the service worker's cache name; one id for storage, intro and cache
@@ -7,6 +7,7 @@
 // - index.html has the tags in docs/CONVENTIONS.md, and icons/og.png is 1200 × 630
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,25 +47,16 @@ for (const [key, pool] of Object.entries(lines)) {
   }
 }
 
-// ---------- the example feature's data (delete with lab.js) ----------
-if (existsSync(join(root, 'data/mixes.json'))) {
-  const { elements = {}, results = [] } = json('data/mixes.json');
-  for (const [id, el] of Object.entries(elements)) {
-    tri(el.name, `element ${id} name`);
-    if (!/^#[0-9a-f]{6}$/i.test(el.color || '')) err(`element ${id}: color must be #rrggbb`);
-    if (!el.emoji) err(`element ${id}: no emoji`);
-  }
-  const ids = new Set(), nums = new Set(), pairs = new Set();
-  for (const r of results) {
-    const w = `result ${r.id}`;
-    if (!/^[a-z0-9-]+$/.test(r.id || '') || ids.has(r.id)) err(`${w}: id missing, not kebab-case or repeated`);
-    if (!Number.isInteger(r.n) || r.n < 1 || nums.has(r.n)) err(`${w}: n missing or repeated (numbers are never reused)`);
-    ids.add(r.id); nums.add(r.n);
-    tri(r.name, `${w} name`);
-    if (!r.emoji) err(`${w}: no emoji`);
-    if (!Array.isArray(r.of) || r.of.length !== 2 || r.of.some((e) => !elements[e])) err(`${w}: of must name two known elements`);
-    else { const k = [...r.of].sort().join('+'); if (pairs.has(k)) err(`${w}: the pair ${k} is already used`); pairs.add(k); }
-  }
+// ---------- the demo trip: every item and note survives the journal's own cleaning, in every language ----------
+const Journal = createRequire(import.meta.url)(join(root, 'journal.js'));
+const demo = json('data/demo.json');
+tri(demo.name, 'demo name');
+for (const l of LANGS) {
+  const trip = Journal.demo(demo, Date.now(), (o) => (typeof o === 'string' ? o : o[l]));
+  if (!trip) { err(`demo (${l}): not a valid trip`); continue; }
+  if (trip.items.length !== demo.items.length) err(`demo (${l}): ${demo.items.length - trip.items.length} item(s) are not valid (see Journal.cleanItem)`);
+  if (trip.notes.length !== demo.notes.length) err(`demo (${l}): a note is not valid`);
+  if (!Journal.next(trip, Date.now())) err(`demo (${l}): nothing is next: the trip must be under way today`);
 }
 
 // ---------- the version, the id and the changelog ----------
