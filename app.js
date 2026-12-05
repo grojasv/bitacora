@@ -22,12 +22,6 @@ window.App = (() => {
     tabHome: { es: 'Inicio', ca: 'Inici', en: 'Home' },
     back: { es: '‹ Volver', ca: '‹ Torna', en: '‹ Back' },
     loadError: { es: 'No se ha podido cargar.', ca: 'No s’ha pogut carregar.', en: 'Couldn’t load it.' },
-    install: { es: 'Instala la app', ca: 'Instal·la l’app', en: 'Install the app' },
-    installOther: { es: 'Abre el menú del navegador (⋮) y elige «Instalar aplicación».', ca: 'Obre el menú del navegador (⋮) i tria «Instal·la l’aplicació».', en: 'Open the browser menu (⋮) and choose “Install app”.' },
-    installIOS: { es: 'En iPhone: Compartir y luego «Añadir a pantalla de inicio».', ca: 'A l’iPhone: Comparteix i després «Afegeix a la pantalla d’inici».', en: 'On iPhone: Share, then “Add to Home Screen”.' },
-    news: { es: 'Novedades', ca: 'Novetats', en: 'What’s new' },
-    newsFresh: { es: 'Novedad', ca: 'Novetat', en: 'New' },
-    changelog: { es: 'Registro técnico de cambios', ca: 'Registre tècnic de canvis', en: 'Technical changelog' },
     mute: { es: 'Sonido', ca: 'So', en: 'Sound' },
     mascotLabel: { es: 'Sello, el sello de caucho', ca: 'Sello, el segell de goma', en: 'Sello, the rubber stamp' },
     hello: { es: '¡Hola! Soy Sello. Tu viaje, siempre a mano.', ca: 'Hola! Sóc en Sello. El teu viatge, sempre a mà.', en: 'Hi! I am Sello. Your trip, always at hand.' },
@@ -50,6 +44,7 @@ window.App = (() => {
   const data = {};
   const wanted = { lines: {}, news: [] };
   const need = (name, fallback) => { wanted[name] = fallback; };
+  let news = Kit.news.create({ items: [], store }); // What's new: filled once data/news.json is in
 
   // ---------- the mascot: lines, bubble, toast, voice ----------
   const mascot = (pose) => (window.Mascot ? window.Mascot.svg(pose) : '');
@@ -88,18 +83,14 @@ window.App = (() => {
   const tabs = [{ id: 'home', hash: '#/', icon: window.Stamp.icon('home', 24), label: 'tabHome' }]; // icons are ink drawings (stamp.js)
   const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 
-  // News the player has not seen yet. A first visit counts everything as seen: nothing is new to a new player.
-  const latestNews = () => (data.news || []).reduce((m, n) => Math.max(m, n.id), 0);
-  const unseenNews = () => latestNews() > store.get('newsSeen', 0);
-
   function renderHome() {
-    const fresh = unseenNews() ? data.news.find((n) => n.id === latestNews()) : null;
+    const fresh = news.fresh();
     view.innerHTML = `
       <section class="hero">
         <button type="button" class="mascot" id="heroMascot" data-act="mascot" aria-label="${esc(t('mascotLabel'))}">${mascot('idle')}</button>
         <p class="bubble" id="bubble">${esc(line('hello'))}</p>
       </section>
-      ${fresh ? `<a class="card news-card" href="#/news"><span class="pill">${esc(t('newsFresh'))}</span> <span aria-hidden="true">${esc(fresh.emoji)}</span> ${esc(t(fresh.text))}</a>` : ''}
+      ${fresh ? `<a class="card news-card" href="#/news"><span class="pill">${esc(Kit.t('newsFresh'))}</span> <span aria-hidden="true">${esc(fresh.emoji)}</span> ${esc(t(fresh.text))}</a>` : ''}
       ${homeCards.map((f) => f()).join('')}`;
   }
   routes.home = { render: renderHome, tab: 'home' };
@@ -138,60 +129,12 @@ window.App = (() => {
     nav.innerHTML = tabs.map((x) => `<a href="${x.hash}" class="${x.id === active ? 'active' : ''}"${x.id === active ? ' aria-current="page"' : ''}><span aria-hidden="true">${x.icon}</span>${esc(t(x.label))}</a>`).join('');
   }
 
-  // ---------- What's new (data/news.json, for players) and the changelog (CHANGELOG.md, technical) ----------
-  routes.news = {
-    tab: 'home',
-    render() {
-      store.set('newsSeen', latestNews());
-      renderFoot();
-      view.innerHTML = `<a class="back" href="#/">${esc(t('back'))}</a>
-        <h1 class="title">${esc(t('news'))}</h1>
-        <ul class="news">${(data.news || []).map((n) => `<li class="card"><span class="news-emoji" aria-hidden="true">${esc(n.emoji)}</span>
-          <div><small>v${esc(n.version)} · ${esc(dateFmt(n.date))}</small><p>${esc(t(n.text))}</p></div></li>`).join('')}</ul>
-        <p class="center"><a href="#/changelog">${esc(t('changelog'))}</a></p>`;
-    },
-  };
-  // A very small Markdown subset: headings, bullets, bold, code, links (as text).
-  function md(src) {
-    const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '$1');
-    let html = '', inList = false;
-    for (const l of src.split('\n')) {
-      const li = l.match(/^\s*- (.*)/);
-      if (li) { html += `${inList ? '' : '<ul>'}<li>${inline(li[1])}</li>`; inList = true; continue; }
-      if (inList) { html += '</ul>'; inList = false; }
-      const h = l.match(/^(#{1,3}) (.*)/);
-      if (h) html += `<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`;
-      else if (l.trim()) html += `<p>${inline(l)}</p>`;
-    }
-    return html + (inList ? '</ul>' : '');
-  }
-  routes.changelog = {
-    tab: 'home',
-    render() {
-      view.innerHTML = `<a class="back" href="#/news">${esc(t('back'))}</a><article class="card prose" id="clog"><p class="muted">…</p></article>`;
-      fetch('CHANGELOG.md', { cache: 'no-cache' }).then((r) => r.text())
-        .then((text) => { if ($('clog')) $('clog').innerHTML = md(text); })
-        .catch(() => { if ($('clog')) $('clog').innerHTML = `<p>${esc(t('loadError'))}</p>`; });
-    },
-  };
+  // ---------- What's new (data/news.json, for players) and the changelog (CHANGELOG.md, technical): the kit draws both ----------
+  routes.news = { tab: 'home', render() { news.page(view); footer.render(); } };
+  routes.changelog = { tab: 'home', render() { Kit.news.changelog(view); } };
 
-  // ---------- shell: footer, install, mute, language ----------
-  let installEvent = null;
-  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  function renderFoot() {
-    foot.innerHTML = `${standalone() ? '' : `<button class="btn small ghost" id="installBtn" type="button">📲 ${esc(t('install'))}</button>
-      <p class="install-help" id="installHelp" hidden>${esc(t(isIOS() ? 'installIOS' : 'installOther'))}</p>`}
-      <p class="ver"><a href="#/news">${esc(NAME)} v${VERSION} · ${esc(t('news'))}${unseenNews() ? '<i class="dot" aria-hidden="true"></i>' : ''}</a> · <a class="lab" href="https://rvlabs.app/">RV Labs</a></p>`;
-    $('installBtn')?.addEventListener('click', async () => {
-      if (!installEvent) { $('installHelp').hidden = !$('installHelp').hidden; return; }
-      installEvent.prompt();
-      await installEvent.userChoice;
-      installEvent = null;
-    });
-  }
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
-  window.addEventListener('appinstalled', () => { installEvent = null; renderFoot(); });
+  // ---------- shell: footer (version, What's new, More, RV Labs, install), mute, language ----------
+  const footer = Kit.footer.mount(foot, { name: NAME, version: VERSION, news: { href: '#/news', unseen: () => news.unseen() } });
   function renderMute() {
     const b = $('muteBtn'), m = window.Sound?.muted;
     b.textContent = m ? '🔇' : '🔊';
@@ -201,7 +144,7 @@ window.App = (() => {
   const langs = document.querySelector('.langs');
   L.switcher(langs);
   langs.addEventListener('click', (e) => { if (e.target.closest('[data-lang]')) window.Sound?.play('tap'); });
-  L.onChange(() => { renderFoot(); renderMute(); route(); });
+  L.onChange(() => { footer.render(); renderMute(); route(); });
   window.addEventListener('hashchange', route);
 
   // ---------- updates: the kit checks on return and reloads once, never while busy ----------
@@ -217,7 +160,7 @@ window.App = (() => {
     const names = Object.keys(wanted);
     Promise.all(names.map((n) => get(n, wanted[n]))).then((all) => {
       names.forEach((n, i) => { data[n] = all[i]; });
-      if (store.get('newsSeen') == null) store.set('newsSeen', latestNews());
+      news = Kit.news.create({ items: data.news, store }); // a first visit counts everything as seen
       loaded = true;
       L.set(L.lang);
       if (Kit.update.justUpdated({ version: VERSION, store })) setTimeout(() => say('updated', { v: VERSION }, { quiet: true, pose: 'cheer' }), Kit.intro.on ? 2400 : 600);

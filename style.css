@@ -26,6 +26,8 @@
   --type: "American Typewriter", "Courier Prime", "Courier New", Courier, ui-monospace, monospace;
   --font: var(--serif);
   --gap: clamp(10px, 3.2vw, 16px);
+  --kit-radius: 10px;    /* the kit's sheets (More, Your data) in the journal's own hand */
+  --kit-font: var(--serif);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -292,6 +294,7 @@ p.stamp-area { font-style: italic; font-size: 0.92rem; }
 .foot .ver a { text-decoration: none; }
 .foot .ver a:hover { text-decoration: underline; }
 .foot .lab { opacity: 0.75; } /* the quiet RV Labs link: never louder than the app */
+.foot .kit-more-btn { text-decoration: none; } .foot .kit-more-btn:hover { text-decoration: underline; } /* More reads like the links beside it */
 .install-help { max-width: 34ch; margin-inline: auto; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #d1432f; margin-left: 4px; vertical-align: 2px; }
 .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; width: min(92vw, 440px);
