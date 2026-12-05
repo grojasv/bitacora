@@ -24,7 +24,7 @@ the flight card with a seal, and the example trip to Morocco.
 | Journals | Several, one per trip. Each has legs, stays and notes. The first page shows the one whose next moment comes first. |
 | Legs | Flight, train, bus, boat, car. From, to and the departure are required. |
 | Stays | Name and check-in day are required; hours are optional. |
-| Times | **The local time printed on the ticket**, with no time zones. A countdown compares it with the phone's clock, which is right when the phone is where the leg starts. No duration is ever worked out, because it would be wrong across time zones. |
+| Times | **The local time printed on the ticket, with the time zone of its place** (2026-12-05). A leg has a zone where it leaves and one where it arrives (empty: the same); a stay has one. With the zone a time is a real moment: the countdown is right wherever the phone is, a leg shows its true duration, and its page says whose clock it is and what the phone's clock shows then. A new leg or stay starts with the zone the trip was last in, else the phone's. A time with no zone is read on the phone's clock. Zones are IANA names (`Africa/Casablanca`), picked from the browser's own list by typing the nearest big city. |
 | Stamps | An item can be stamped once it has started (the leg has left; the check-in day has come), once. The stamp's look comes from the item's id. Stamps are earned: they never travel when a trip is shared. |
 | Notes | Text, a photo, or both (2026-12-05). Photos: long side 1280 px at most, JPEG, in IndexedDB. |
 | Sharing | Chosen 2026-12-05. A **link** carries the plan and the text notes inside the URL after the `#` (never sent to a web server); a **file** carries the photos too. A journal that arrives again replaces the plan and keeps the receiver's stamps and own notes. Anyone who has the link can read the trip. |
@@ -49,9 +49,10 @@ the flight card with a seal, and the example trip to Morocco.
 { "id": "k3j2…", "name": "Marruecos en tren", "cover": 0,            // cover: 0 to 5
   "items": [
     { "id": "…", "kind": "leg", "mode": "flight",                     // flight | train | bus | ferry | car
-      "from": "Palma (PMI)", "to": "Marrakech (RAK)", "dep": "2026-09-03T09:40", "arr": "2026-09-03T11:00",
+      "from": "Palma (PMI)", "to": "Marrakech (RAK)", "dep": "2026-09-03T09:40", "depZone": "Europe/Madrid",
+      "arr": "2026-09-03T11:00", "arrZone": "Africa/Casablanca",        // a zone may be "": the phone's clock (arrZone: the same as depZone)
       "code": "", "company": "", "seat": "", "gate": "", "ref": "", "notes": "", "stamped": "" },   // stamped: the day, or ""
-    { "id": "…", "kind": "stay", "name": "Riad Dar Tinta", "address": "", "in": "2026-09-03T15:00", "out": "2026-09-06",
+    { "id": "…", "kind": "stay", "name": "Riad Dar Tinta", "address": "", "in": "2026-09-03T15:00", "out": "2026-09-06", "zone": "Africa/Casablanca",
       "phone": "", "email": "", "ref": "", "notes": "", "stamped": "" } ],                          // in/out: with or without an hour
   "notes": [{ "id": "…", "text": "", "photo": "", "day": "2026-09-03" }] }                          // photo: an id in IndexedDB, or ""
 ```
@@ -99,5 +100,6 @@ Shared with every RV Labs app: see the [RV Labs conventions](https://github.com/
 Ideas, not agreed yet.
 - SOS contacts for a trip (it was in the old app), and a documents page.
 - A backup of every journal in one file.
+- Picking the time zone from the place name, instead of typing the nearest big city.
 - A bundled typewriter font, so Android looks like iPhone.
 - Bringing a booking in from a confirmation email or a boarding pass, instead of typing it.

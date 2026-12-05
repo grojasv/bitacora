@@ -89,6 +89,18 @@
     copy: { es: 'Copiar', ca: 'Copia', en: 'Copy' },
     copied: { es: 'Copiado.', ca: 'Copiat.', en: 'Copied.' },
     copyFail: { es: 'No se ha podido copiar.', ca: 'No s’ha pogut copiar.', en: 'Couldn’t copy it.' },
+    fZone: { es: 'Zona horaria', ca: 'Zona horària', en: 'Time zone' },
+    fDepZone: { es: 'Zona horaria de salida', ca: 'Zona horària de sortida', en: 'Time zone it leaves from' },
+    fArrZone: { es: 'Zona horaria de llegada', ca: 'Zona horària d’arribada', en: 'Time zone it arrives in' },
+    zoneHint: { es: 'Las horas son las del billete, en la hora local de cada sitio. Escribe la ciudad grande más cercana (Madrid, Casablanca, Tokyo) y elige su zona.', ca: 'Les hores són les del bitllet, en l’hora local de cada lloc. Escriu la ciutat gran més propera (Madrid, Casablanca, Tokyo) i tria’n la zona.', en: 'Times are the ones on the ticket, in the local time of each place. Type the nearest big city (Madrid, Casablanca, Tokyo) and pick its zone.' },
+    sameZone: { es: 'La misma que la salida', ca: 'La mateixa que la sortida', en: 'Same as the departure' },
+    errZone: { es: 'No conozco esa zona horaria. Elige una de la lista.', ca: 'No conec aquesta zona horària. Tria’n una de la llista.', en: 'I do not know that time zone. Pick one from the list.' },
+    timeOf: { es: 'Hora de {city} ({utc})', ca: 'Hora de {city} ({utc})', en: '{city} time ({utc})' },
+    phoneTime: { es: 'En tu teléfono: {time}', ca: 'Al teu telèfon: {time}', en: 'On your phone: {time}' },
+    phoneClock: { es: 'Sin zona horaria: se lee con el reloj del teléfono.', ca: 'Sense zona horària: es llegeix amb el rellotge del telèfon.', en: 'No time zone: read on the phone’s clock.' },
+    duration: { es: 'Duración', ca: 'Durada', en: 'Duration' },
+    durH: { es: '{h} h', ca: '{h} h', en: '{h} h' },
+    durHM: { es: '{h} h {m} min', ca: '{h} h {m} min', en: '{h} h {m} min' },
     stampIt: { es: 'Sellar', ca: 'Segella', en: 'Stamp it' },
     stampLater: { es: 'Podrás sellarlo cuando empiece.', ca: 'El podràs segellar quan comenci.', en: 'You can stamp it once it starts.' },
     stArrive: { es: 'Llegada', ca: 'Arribada', en: 'Arrival' },
@@ -121,7 +133,27 @@
   App.sections = {}; // the dividers inside a journal, beside the plan: { id: { label(trip), html(trip), after(trip) } }
 
   // ---------- dates and words ----------
+  // A ticket time is shown as it is written, whatever its zone: it is formatted as the phone's own time and never shifted.
   const fmt = (dt, o) => new Intl.DateTimeFormat(App.LOCALE[App.lang], o).format(new Date(Journal.at(dt)));
+  // ---------- time zones ----------
+  const PHONE = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  const city = (zone) => zone.split('/').pop().replace(/_/g, ' ');
+  const utc = (ms, zone) => { const m = Journal.offset(ms, zone), a = Math.abs(m); return `UTC${m < 0 ? '−' : '+'}${Math.floor(a / 60)}${a % 60 ? `:${String(a % 60).padStart(2, '0')}` : ''}`; };
+  // Under a time: whose clock it is, and what the phone's clock shows at that moment when it is a different one.
+  function zoneLine(ms, zone) {
+    if (!zone) return `<em class="zone">${esc(t('phoneClock'))}</em>`;
+    const differs = Journal.offset(ms, zone) !== Journal.offset(ms);
+    const phone = new Intl.DateTimeFormat(App.LOCALE[App.lang], { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms);
+    return `<em class="zone">${esc(t('timeOf', { city: city(zone), utc: utc(ms, zone) }))}</em>${differs ? `<em class="zone phone">${esc(t('phoneTime', { time: phone }))}</em>` : ''}`;
+  }
+  // The zone a new leg or stay most likely needs: where the trip was last, else where the phone is.
+  function lastZone(trip) {
+    const e = Journal.timeline(trip).filter((x) => x.type !== 'out').pop();
+    return (e && (e.type === 'leg' ? e.item.arrZone || e.item.depZone : e.item.zone)) || PHONE;
+  }
+  const zoneList = () => { let all = []; try { all = Intl.supportedValuesOf('timeZone'); } catch { /* an older browser: the field still takes a typed zone */ }
+    const now = Date.now(); return `<datalist id="zones">${all.map((z) => `<option value="${z}">${utc(now, z)}</option>`).join('')}</datalist>`; };
+  const zoneInput = (name, label, value, ph = '') => input(name, label, value, `type="text" list="zones" maxlength="50" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(ph)}"`);
   const dayLong = (dt) => fmt(dt, { weekday: 'long', day: 'numeric', month: 'long' });
   const dayShort = (dt) => fmt(dt, { weekday: 'short', day: 'numeric', month: 'short' });
   const dayYear = (dt) => fmt(dt, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
@@ -132,8 +164,8 @@
     const short = (d) => fmt(d, { day: 'numeric', month: 'short' });
     return s.from === s.to ? dayYear(s.from) : `${short(s.from)} – ${dayYear(s.to)}`;
   }
-  const dayGap = (day, now) => Math.round((Journal.at(day.slice(0, 10)) - Journal.at(Journal.dayOf(now))) / 864e5);
-  const relDay = (day, now) => { const n = dayGap(day, now); return n <= 0 ? t('today') : n === 1 ? t('tomorrow') : t('inDays', { n }); };
+  const dayGap = (day, now, zone) => Math.round((Journal.at(day.slice(0, 10)) - Journal.at(Journal.dayOf(now, zone))) / 864e5); // days, counted where the item is
+  const relDay = (day, now, zone) => { const n = dayGap(day, now, zone); return n <= 0 ? t('today') : n === 1 ? t('tomorrow') : t('inDays', { n }); };
   function countdown(ms) {
     const { d, h, m } = Journal.until(ms);
     return d ? t('inDH', { d, h }) : h ? t('inHM', { h, m }) : m ? t('inM', { m }) : t('inNow');
@@ -149,7 +181,7 @@
   // ---------- the hub: next up, and the shelf ----------
   function countText(n, now) {
     if (n.state === 'now') return `${t('onWay')} · ${t('arrivesAt', { time: time(n.entry.item.arr) })}`;
-    return n.entry.exact ? countdown(n.entry.at - now) : relDay(n.entry.day, now);
+    return n.entry.exact ? countdown(n.entry.at - now) : relDay(n.entry.day, now, n.entry.zone);
   }
   homeCards.push(() => {
     const now = Date.now(), cur = Journal.current(trips.list(), now);
@@ -255,7 +287,8 @@
 
   // ---------- one leg or one stay: everything you are asked for at a desk ----------
   const field = (label, value, copy) => (value ? `<div class="field"><dt>${esc(label)}</dt><dd>${esc(value)}${copy ? ` <button type="button" class="chip" data-act="copy" data-text="${esc(value)}">${ico('copy', 16)}${esc(t('copy'))}</button>` : ''}</dd></div>` : '');
-  const when = (label, dt) => `<div><small>${esc(label)}</small><b>${dt.length > 10 ? time(dt) : esc(fmt(dt, { day: 'numeric', month: 'short' }))}</b><span>${esc(dt.length > 10 ? dayShort(dt) : fmt(dt, { weekday: 'long' }))}</span></div>`;
+  const when = (label, dt, ms, zone) => `<div><small>${esc(label)}</small><b>${dt.length > 10 ? time(dt) : esc(fmt(dt, { day: 'numeric', month: 'short' }))}</b><span>${esc(dt.length > 10 ? dayShort(dt) : fmt(dt, { weekday: 'long' }))}</span>${dt.length > 10 ? zoneLine(ms, zone) : ''}</div>`;
+  const durText = (item) => { const m = Journal.duration(item); return m == null ? '' : m % 60 ? t('durHM', { h: Math.floor(m / 60), m: m % 60 }) : t('durH', { h: m / 60 }); };
   const notes = (item) => (item.notes ? `<p class="item-notes">${esc(item.notes)}</p>` : '');
   function stampArea(item, fresh) {
     if (item.stamped) return `<div class="stamp-area"><span class="stamp big${fresh ? ' fresh' : ''}" id="stamp">${stampOf(item)}</span></div>`;
@@ -272,11 +305,11 @@
     const body = leg ? `
       <p class="kicker">${ico(item.mode, 20)}${esc([t(`mode_${item.mode}`), item.company].filter(Boolean).join(' · '))}</p>
       <h1 class="route"><span>${esc(item.from)}</span><i aria-hidden="true">→</i><span>${esc(item.to)}</span></h1>
-      <div class="times">${when(t('departure'), item.dep)}${item.arr ? when(t('arrival'), item.arr) : ''}</div>
-      <dl class="fields">${field(t('fCode'), item.code)}${field(t('fSeat'), item.seat)}${field(t('fGate'), item.gate)}${field(t('fRef'), item.ref, true)}</dl>` : `
+      <div class="times">${when(t('departure'), item.dep, Journal.depAt(item), item.depZone)}${item.arr ? when(t('arrival'), item.arr, Journal.arrAt(item), item.arrZone || item.depZone) : ''}</div>
+      <dl class="fields">${field(t('duration'), durText(item))}${field(t('fCode'), item.code)}${field(t('fSeat'), item.seat)}${field(t('fGate'), item.gate)}${field(t('fRef'), item.ref, true)}</dl>` : `
       <p class="kicker">${ico('stay', 20)}${esc(t('stay'))}</p>
       <h1 class="route"><span>${esc(item.name)}</span></h1>
-      <div class="times">${when(t('checkIn'), item.in)}${item.out ? when(t('checkOut'), item.out) : ''}</div>
+      <div class="times">${when(t('checkIn'), item.in, Journal.inAt(item), item.zone)}${item.out ? when(t('checkOut'), item.out, Journal.outAt(item), item.zone) : ''}</div>
       <div class="contacts">
         ${item.phone ? `<a class="contact" href="tel:${esc(item.phone.replace(/[^\d+]/g, ''))}">${ico('phone')}<span><small>${esc(t('fPhone'))}</small>${esc(item.phone)}</span><b>${esc(t('call'))}</b></a>` : ''}
         ${item.email ? `<a class="contact" href="mailto:${esc(item.email)}">${ico('mail')}<span><small>${esc(t('fEmail'))}</small>${esc(item.email)}</span><b>${esc(t('write'))}</b></a>` : ''}
@@ -346,14 +379,17 @@
         <div class="modes" role="radiogroup">${Journal.MODES.map((m) => `<label><input type="radio" name="mode" value="${m}"${(item?.mode || 'flight') === m ? ' checked' : ''}><span>${ico(m, 24)}${esc(t(`mode_${m}`))}</span></label>`).join('')}</div>
         ${input('from', t('fFrom'), item?.from, `${text} required placeholder="${esc(t('phFrom'))}"`)}
         ${input('to', t('fTo'), item?.to, `${text} required placeholder="${esc(t('phTo'))}"`)}
+        <p class="hint">${esc(t('zoneHint'))}</p>
         ${input('dep', t('fDep'), item?.dep, 'type="datetime-local" required')}
+        ${zoneInput('depZone', t('fDepZone'), item ? item.depZone : lastZone(trip))}
         ${input('arr', t('fArr'), item?.arr, 'type="datetime-local"')}
+        ${zoneInput('arrZone', t('fArrZone'), item?.arrZone, t('sameZone'))}
         <div class="pair">${input('company', t('fCompany'), item?.company, text)}${input('code', t('fCode'), item?.code, `${text} autocapitalize="characters"`)}</div>
         <div class="pair">${input('seat', t('fSeat'), item?.seat, text)}${input('gate', t('fGate'), item?.gate, text)}</div>
         ${input('ref', t('fRef'), item?.ref, `${text} autocapitalize="characters"`)}
         ${area('notes', t('fNotes'), item?.notes)}
         <button class="btn block big" type="submit">${esc(t('save'))}</button>
-      </form>`;
+      </form>${zoneList()}`;
   }
   function stayForm(trip, item) {
     const [inDay, inTime] = (item?.in || '').split('T'), [outDay, outTime] = (item?.out || '').split('T');
@@ -363,12 +399,13 @@
         ${input('address', t('fAddress'), item?.address, 'type="text" maxlength="200" autocomplete="off"')}
         <div class="pair wide">${input('inDay', t('fInDay'), inDay, 'type="date" required')}${input('inTime', t('fHour'), inTime, 'type="time"')}</div>
         <div class="pair wide">${input('outDay', t('fOutDay'), outDay, 'type="date"')}${input('outTime', t('fHour'), outTime, 'type="time"')}</div>
+        ${zoneInput('zone', t('fZone'), item ? item.zone : lastZone(trip))}
         ${input('phone', t('fPhone'), item?.phone, 'type="tel" maxlength="80" autocomplete="off"')}
         ${input('email', t('fEmail'), item?.email, 'type="email" maxlength="80" autocomplete="off"')}
         ${input('ref', t('fRef'), item?.ref, `${text} autocapitalize="characters"`)}
         ${area('notes', t('fNotes'), item?.notes, t('phStayNotes'))}
         <button class="btn block big" type="submit">${esc(t('save'))}</button>
-      </form>`;
+      </form>${zoneList()}`;
   }
   routes.edit = {
     tab: 'trip',
@@ -383,6 +420,7 @@
       view.innerHTML = `<a class="back" href="${back}">${esc(t('back'))}</a>${!what ? tripForm(trip) : (item ? item.kind : what) === 'leg' ? legForm(trip, item) : stayForm(trip, item)}`;
     },
   };
+  const badZone = (z) => !!z && !Journal.validZone(z);
   const FORMS = {
     trip(f, form) {
       const old = trips.get(form.dataset.id);
@@ -394,10 +432,12 @@
       return '';
     },
     leg(f, form) {
-      if (f.arr && f.dep && f.arr < f.dep) return 'errArr';
+      if ([f.depZone, f.arrZone].some(badZone)) return 'errZone';
+      if (f.arr && f.dep && Journal.at(f.arr, '12:00', f.arrZone || f.depZone) < Journal.at(f.dep, '12:00', f.depZone)) return 'errArr';
       return saveItem(form, { ...f, kind: 'leg' });
     },
     stay(f, form) {
+      if (badZone(f.zone)) return 'errZone';
       const join = (day, hour) => (day ? (hour ? `${day}T${hour}` : day) : '');
       const inn = join(f.inDay, f.inTime), out = join(f.outDay, f.outTime);
       if (out && Journal.at(out, '23:59') < Journal.at(inn, '00:00')) return 'errOut';

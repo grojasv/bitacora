@@ -113,6 +113,50 @@ await test('until: whole days, hours and minutes, never negative', () => {
   assert.deepEqual(J.until(-5000), { d: 0, h: 0, m: 0 });
 });
 
+// ---------- time zones ----------
+await test('zones: a ticket time with its zone is a real moment, summer and winter, wherever the phone is', () => {
+  assert.equal(J.at('2026-07-01T12:00', '12:00', 'Europe/Madrid'), Date.UTC(2026, 6, 1, 10), 'Madrid in summer is two hours ahead');
+  assert.equal(J.at('2026-12-01T12:00', '12:00', 'Europe/Madrid'), Date.UTC(2026, 11, 1, 11), 'and one in winter');
+  assert.equal(J.at('2026-12-01T12:00', '12:00', 'Asia/Kolkata'), Date.UTC(2026, 11, 1, 6, 30), 'half-hour zones too');
+  assert.equal(J.at('2026-03-29T03:30', '12:00', 'Europe/Madrid'), Date.UTC(2026, 2, 29, 1, 30), 'just after the clocks go forward');
+  assert.equal(J.at('2026-12-01', '23:59', 'Asia/Tokyo'), Date.UTC(2026, 11, 1, 14, 59), 'a day with no hour takes the fallback, in the zone');
+  assert.equal(J.offset(Date.UTC(2026, 6, 1), 'America/New_York'), -240);
+  assert.equal(J.dayOf(Date.UTC(2026, 11, 1, 20), 'Asia/Tokyo'), '2026-12-02', 'it is already tomorrow in Tokyo');
+  assert.equal(J.dayOf(Date.UTC(2026, 11, 1, 2), 'America/Los_Angeles'), '2026-11-30');
+  assert.ok(J.validZone('Africa/Casablanca') && J.validZone('UTC'));
+  for (const bad of ['', 'Mars/Olympus', 'Madrid', '<script>', null, 42]) assert.equal(J.validZone(bad), false, String(bad));
+});
+await test('zones: a leg has a true duration, and a clock that goes backwards is still a later moment', () => {
+  const ny = J.cleanItem(leg('a', '2026-12-12T10:45', '2026-12-12T13:00', { depZone: 'Europe/Madrid', arrZone: 'America/New_York' }));
+  assert.equal(J.duration(ny), 8 * 60 + 15, 'Madrid to New York: the clocks say 2 h 15, the flight is 8 h 15');
+  const la = J.cleanItem(leg('b', '2026-12-12T23:00', '2026-12-12T16:00', { depZone: 'Asia/Tokyo', arrZone: 'America/Los_Angeles' }));
+  assert.equal(la.arr, '2026-12-12T16:00', 'landing "before" taking off is kept across the date line');
+  assert.equal(J.duration(la), 10 * 60);
+  const same = J.cleanItem(leg('c', '2026-12-12T08:50', '2026-12-12T15:25', { depZone: 'Africa/Casablanca' }));
+  assert.equal(same.arrZone, '');
+  assert.equal(J.duration(same), 6 * 60 + 35, 'no arrival zone: the same as the departure');
+  assert.equal(J.cleanItem(leg('d', '2026-12-12T10:00', '2026-12-12T09:00', { depZone: 'Europe/Madrid', arrZone: 'Europe/Madrid' })).arr, '', 'truly before: dropped');
+  assert.equal(J.cleanItem(leg('e', '2026-12-12T10:00', '', { depZone: 'Nowhere/City', arrZone: 'Europe/Madrid' })).depZone, '', 'an unknown zone is dropped');
+  assert.equal(J.cleanItem(leg('e', '2026-12-12T10:00', '', { arrZone: 'Europe/Madrid' })).arrZone, '', 'no arrival, no arrival zone');
+  assert.equal(J.duration(J.cleanItem(leg('f', '2026-12-12T10:00'))), null);
+  assert.equal(J.cleanItem(stay('s', '2026-01-05', '', { zone: 'Asia/Tokyo' })).zone, 'Asia/Tokyo');
+});
+await test('zones: what is next, what has started and the stamp\'s date follow the place, not the phone', () => {
+  const t = trip([leg('l', '2026-12-12T23:00', '2026-12-13T08:00', { depZone: 'Asia/Tokyo', arrZone: 'Asia/Tokyo' }), stay('s', '2026-12-13', '2026-12-15', { zone: 'Asia/Tokyo' })]);
+  const before = Date.UTC(2026, 11, 12, 13, 59), after = Date.UTC(2026, 11, 12, 14, 1); // 23:00 in Tokyo is 14:00 UTC
+  assert.equal(J.next(t, before).state, 'next');
+  assert.equal(J.next(t, before).entry.at - before, 60000, 'one minute to go, whatever the phone\'s zone');
+  assert.equal(J.next(t, after).state, 'now');
+  assert.equal(J.started(t.items[0], before), false);
+  assert.equal(J.started(t.items[0], after), true);
+  const midnightTokyo = Date.UTC(2026, 11, 12, 15, 0); // the 13th starts in Tokyo while it is still the 12th in Europe
+  assert.equal(J.started(t.items[1], midnightTokyo - 60000), false);
+  assert.equal(J.started(t.items[1], midnightTokyo + 60000), true, 'the stay starts when its day starts there');
+  assert.equal(J.tonight(t, midnightTokyo + 60000)?.id, 's');
+  assert.equal(J.stamp(t, 's', midnightTokyo + 60000).trip.items[1].stamped, '2026-12-13', 'stamped with the date it is there');
+  assert.equal(J.stamp(t, 'l', Date.UTC(2026, 11, 12, 23, 30)).trip.items[0].stamped, '2026-12-13', 'a leg, with the date where it arrives');
+});
+
 // ---------- stamps ----------
 await test('stamp: only once it has started, only once, and the trip given is never changed', () => {
   assert.equal(J.started(T.items.find((i) => i.id === 'l1'), at('2026-09-03T09:39')), false);

@@ -30,7 +30,7 @@ It looks like an old journal. Sello, a rubber stamp with a face, is the mascot, 
 - Everything that needs a user gesture (sound, speech) happens inside a tap.
 - Anything that must not be cut by an update reload calls `App.busy(true)` and then `App.busy(false)`.
 - Everything on the phone is in `localStorage` under `bitacora.*` through `App.store`, except photos: IndexedDB `bitacora`, store `photos`, through `App.photos`.
-- Times are the local time printed on the ticket (`YYYY-MM-DDTHH:MM`), with no time zones. Never work out a duration.
+- Times are the local time printed on the ticket (`YYYY-MM-DDTHH:MM`) plus the IANA zone of the place (`depZone`, `arrZone`, `zone`). Turn them into moments only with `Journal.depAt/arrAt/inAt/outAt`; show them as written, never shifted. A zone of `''` means the phone's clock.
 - Saving (a photo, a shared file) and a fresh stamp are wrapped in `App.busy`. A save that the phone refuses must tell the traveller (`trips.put` does).
 - Check 320×568 and 390×844, light and dark, after any UI change. Run with `npm start` (port 8772).
 - Release: `VERSION` in `app.js`, a new section on top of `CHANGELOG.md` (Keep a Changelog + SemVer), `CACHE` in `sw.js` (`bitacora-<version>`),

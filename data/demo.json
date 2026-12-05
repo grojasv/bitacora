@@ -1,23 +1,139 @@
 {
-  "name": { "es": "Marruecos en tren", "ca": "El Marroc en tren", "en": "Morocco by train" },
+  "name": {
+    "es": "Marruecos en tren",
+    "ca": "El Marroc en tren",
+    "en": "Morocco by train"
+  },
   "cover": 0,
   "items": [
-    { "kind": "leg", "mode": "flight", "from": "Palma (PMI)", "to": { "es": "Marrakech (RAK)", "ca": "Marràqueix (RAK)", "en": "Marrakesh (RAK)" },
-      "depDay": -1, "depTime": "09:40", "arrDay": -1, "arrTime": "11:00", "company": "Aire Sello", "code": "SL 3427", "seat": "14C", "ref": "K7QX2M",
-      "notes": { "es": "Solo equipaje de mano. La tarjeta de embarque está en las notas.", "ca": "Només equipatge de mà. La targeta d'embarcament és a les notes.", "en": "Hand luggage only. The boarding pass is in the notes." } },
-    { "kind": "stay", "name": "Riad Dar Tinta", "address": { "es": "Derb Jdid 12, Medina, Marrakech", "ca": "Derb Jdid 12, Medina, Marràqueix", "en": "Derb Jdid 12, Medina, Marrakesh" },
-      "inDay": -1, "inTime": "15:00", "outDay": 1, "outTime": "08:00", "phone": "+212 500 000 012", "email": "hola@riad-dar-tinta.example", "ref": "RDT-48213",
-      "notes": { "es": "No tiene cartel: puerta azul al fondo del callejón. Recepción hasta las once de la noche.", "ca": "No té rètol: porta blava al fons del carreró. Recepció fins a les onze de la nit.", "en": "No sign: blue door at the end of the alley. Reception until eleven at night." } },
-    { "kind": "leg", "mode": "train", "from": { "es": "Marrakech", "ca": "Marràqueix", "en": "Marrakesh" }, "to": { "es": "Fez", "ca": "Fes", "en": "Fez" },
-      "depDay": 1, "depTime": "08:50", "arrDay": 1, "arrTime": "15:25", "company": "Tren Atlas", "code": "606",
-      "seat": { "es": "Coche 3, asiento 21", "ca": "Cotxe 3, seient 21", "en": "Coach 3, seat 21" }, "gate": { "es": "Andén 2", "ca": "Andana 2", "en": "Platform 2" }, "ref": "TA-99817" },
-    { "kind": "stay", "name": "Riad Bab Lacre", "address": { "es": "Talaa Kebira 47, Fez", "ca": "Talaa Kebira 47, Fes", "en": "Talaa Kebira 47, Fez" },
-      "inDay": 1, "outDay": 4, "phone": "+212 500 000 047", "email": "reservas@riad-bab-lacre.example", "ref": "BL-7720" },
-    { "kind": "leg", "mode": "flight", "from": { "es": "Fez (FEZ)", "ca": "Fes (FEZ)", "en": "Fez (FEZ)" }, "to": "Palma (PMI)",
-      "depDay": 4, "depTime": "21:15", "arrDay": 4, "arrTime": "23:58", "company": "Aire Sello", "code": "SL 9396", "ref": "K7QX2M" }
+    {
+      "kind": "leg",
+      "mode": "flight",
+      "from": "Palma (PMI)",
+      "to": {
+        "es": "Marrakech (RAK)",
+        "ca": "Marràqueix (RAK)",
+        "en": "Marrakesh (RAK)"
+      },
+      "depDay": -1,
+      "depTime": "09:40",
+      "arrDay": -1,
+      "arrTime": "11:00",
+      "company": "Aire Sello",
+      "code": "SL 3427",
+      "seat": "14C",
+      "ref": "K7QX2M",
+      "notes": {
+        "es": "Solo equipaje de mano. La tarjeta de embarque está en las notas.",
+        "ca": "Només equipatge de mà. La targeta d'embarcament és a les notes.",
+        "en": "Hand luggage only. The boarding pass is in the notes."
+      },
+      "depZone": "Europe/Madrid",
+      "arrZone": "Africa/Casablanca"
+    },
+    {
+      "kind": "stay",
+      "name": "Riad Dar Tinta",
+      "address": {
+        "es": "Derb Jdid 12, Medina, Marrakech",
+        "ca": "Derb Jdid 12, Medina, Marràqueix",
+        "en": "Derb Jdid 12, Medina, Marrakesh"
+      },
+      "inDay": -1,
+      "inTime": "15:00",
+      "outDay": 1,
+      "outTime": "08:00",
+      "phone": "+212 500 000 012",
+      "email": "hola@riad-dar-tinta.example",
+      "ref": "RDT-48213",
+      "notes": {
+        "es": "No tiene cartel: puerta azul al fondo del callejón. Recepción hasta las once de la noche.",
+        "ca": "No té rètol: porta blava al fons del carreró. Recepció fins a les onze de la nit.",
+        "en": "No sign: blue door at the end of the alley. Reception until eleven at night."
+      },
+      "zone": "Africa/Casablanca"
+    },
+    {
+      "kind": "leg",
+      "mode": "train",
+      "from": {
+        "es": "Marrakech",
+        "ca": "Marràqueix",
+        "en": "Marrakesh"
+      },
+      "to": {
+        "es": "Fez",
+        "ca": "Fes",
+        "en": "Fez"
+      },
+      "depDay": 1,
+      "depTime": "08:50",
+      "arrDay": 1,
+      "arrTime": "15:25",
+      "company": "Tren Atlas",
+      "code": "606",
+      "seat": {
+        "es": "Coche 3, asiento 21",
+        "ca": "Cotxe 3, seient 21",
+        "en": "Coach 3, seat 21"
+      },
+      "gate": {
+        "es": "Andén 2",
+        "ca": "Andana 2",
+        "en": "Platform 2"
+      },
+      "ref": "TA-99817",
+      "depZone": "Africa/Casablanca"
+    },
+    {
+      "kind": "stay",
+      "name": "Riad Bab Lacre",
+      "address": {
+        "es": "Talaa Kebira 47, Fez",
+        "ca": "Talaa Kebira 47, Fes",
+        "en": "Talaa Kebira 47, Fez"
+      },
+      "inDay": 1,
+      "outDay": 4,
+      "phone": "+212 500 000 047",
+      "email": "reservas@riad-bab-lacre.example",
+      "ref": "BL-7720",
+      "zone": "Africa/Casablanca"
+    },
+    {
+      "kind": "leg",
+      "mode": "flight",
+      "from": {
+        "es": "Fez (FEZ)",
+        "ca": "Fes (FEZ)",
+        "en": "Fez (FEZ)"
+      },
+      "to": "Palma (PMI)",
+      "depDay": 4,
+      "depTime": "21:15",
+      "arrDay": 4,
+      "arrTime": "23:58",
+      "company": "Aire Sello",
+      "code": "SL 9396",
+      "ref": "K7QX2M",
+      "depZone": "Africa/Casablanca",
+      "arrZone": "Europe/Madrid"
+    }
   ],
   "notes": [
-    { "text": { "es": "Punto de encuentro en Fez: la puerta azul, Bab Bou Jeloud, a las seis.", "ca": "Punt de trobada a Fes: la porta blava, Bab Bou Jeloud, a les sis.", "en": "Meeting point in Fez: the blue gate, Bab Bou Jeloud, at six." } },
-    { "text": { "es": "La estación de tren queda a diez minutos andando del riad.", "ca": "L'estació de tren és a deu minuts a peu del riad.", "en": "The train station is a ten minute walk from the riad." } }
+    {
+      "text": {
+        "es": "Punto de encuentro en Fez: la puerta azul, Bab Bou Jeloud, a las seis.",
+        "ca": "Punt de trobada a Fes: la porta blava, Bab Bou Jeloud, a les sis.",
+        "en": "Meeting point in Fez: the blue gate, Bab Bou Jeloud, at six."
+      }
+    },
+    {
+      "text": {
+        "es": "La estación de tren queda a diez minutos andando del riad.",
+        "ca": "L'estació de tren és a deu minuts a peu del riad.",
+        "en": "The train station is a ten minute walk from the riad."
+      }
+    }
   ]
 }

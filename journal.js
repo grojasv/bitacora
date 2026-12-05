@@ -1,13 +1,14 @@
 /* Bitácora: the rules of a journal, with no DOM. UMD: the browser gets `Journal`, Node requires it (scripts/test.mjs).
  *
  * A trip:  { id, name, cover, items: [leg | stay], notes: [note] }
- * A leg:   { id, kind: 'leg', mode, from, to, dep, arr, code, company, seat, gate, ref, notes, stamped }
- * A stay:  { id, kind: 'stay', name, address, in, out, phone, email, ref, notes, stamped }
+ * A leg:   { id, kind: 'leg', mode, from, to, dep, depZone, arr, arrZone, code, company, seat, gate, ref, notes, stamped }
+ * A stay:  { id, kind: 'stay', name, address, in, out, zone, phone, email, ref, notes, stamped }
  * A note:  { id, text, photo, day }     photo is the id of a picture kept apart (IndexedDB), or ''
  *
- * Times are the local time printed on the ticket, as 'YYYY-MM-DDTHH:MM' (or 'YYYY-MM-DD' for a stay with no hour).
- * Nothing here knows about time zones: a countdown compares the ticket's time with the phone's clock, which is right
- * when the phone is where the leg starts. That is also why no duration is ever worked out. */
+ * Times are the local time printed on the ticket, as 'YYYY-MM-DDTHH:MM' (or 'YYYY-MM-DD' for a stay with no hour),
+ * each with the time zone of its place ('Africa/Casablanca'): a leg has one where it leaves and one where it arrives,
+ * a stay has one. With the zone a time is a real moment, so a countdown is right wherever the phone is, and a leg has
+ * a true duration. A time with no zone ('') is read on the phone's own clock: right only while the phone is there. */
 (function (root) {
   'use strict';
 
@@ -22,15 +23,49 @@
   const when = (v) => (typeof v === 'string' && WHEN.test(v) ? v : '');
   const exact = (dt) => dt.length > 10; // it has an hour
   const pad = (n) => String(n).padStart(2, '0');
-  // The day ('YYYY-MM-DD') of a moment on the phone's clock.
-  const dayOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-  // A ticket time as a moment on the phone's clock. A day with no hour takes `fallback` ('HH:MM').
-  function at(dt, fallback = '12:00') {
+  // ---------- time zones ----------
+  const formats = new Map(); // zone → its formatter, or null when the browser does not know the zone
+  function zoneFormat(zone) {
+    if (!formats.has(zone)) {
+      let f = null;
+      try { f = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }); } catch { /* not a zone */ }
+      formats.set(zone, f);
+    }
+    return formats.get(zone);
+  }
+  const validZone = (z) => typeof z === 'string' && z.length > 2 && z.length < 50 && /^[A-Za-z_+\-/0-9]+$/.test(z) && !!zoneFormat(z);
+  const zoneOr = (z) => (validZone(z) ? z : '');
+  // What the clocks of a zone show at a moment: { y, m, d, h, mi }.
+  function clock(ms, zone) {
+    if (!zone) { const d = new Date(ms); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), mi: d.getMinutes() }; }
+    const p = {};
+    for (const { type, value } of zoneFormat(zone).formatToParts(ms)) p[type] = +value;
+    return { y: p.year, m: p.month, d: p.day, h: p.hour, mi: p.minute };
+  }
+  // Minutes a zone is ahead of UTC at a moment (the phone's own zone when none is given).
+  function offset(ms, zone) {
+    const c = clock(ms, zone);
+    return Math.round((Date.UTC(c.y, c.m - 1, c.d, c.h, c.mi) - Math.floor(ms / 60000) * 60000) / 60000);
+  }
+  // The day ('YYYY-MM-DD') it is at a moment, in a zone or on the phone.
+  const dayOf = (ms, zone) => { const c = clock(ms, zone); return `${c.y}-${pad(c.m)}-${pad(c.d)}`; };
+  // A ticket time as a real moment. A day with no hour takes `fallback` ('HH:MM'). With no zone, the phone's clock.
+  function at(dt, fallback = '12:00', zone = '') {
     if (!when(dt)) return NaN;
     const [d, t = fallback] = dt.split('T');
     const [y, m, dd] = d.split('-').map(Number), [h, mi] = t.split(':').map(Number);
-    return new Date(y, m - 1, dd, h, mi).getTime();
+    if (!zone) return new Date(y, m - 1, dd, h, mi).getTime();
+    const wall = Date.UTC(y, m - 1, dd, h, mi);
+    const first = wall - offset(wall, zone) * 60000; // close; right unless a clock change sits in between
+    return wall - offset(first, zone) * 60000;
   }
+  // The moments of an item, each read in its own zone. A leg arrives in the zone it left from unless it says otherwise.
+  const depAt = (i) => at(i.dep, '12:00', i.depZone);
+  const arrAt = (i) => at(i.arr, '12:00', i.arrZone || i.depZone);
+  const inAt = (i, fallback) => at(i.in, fallback, i.zone);
+  const outAt = (i, fallback) => at(i.out, fallback, i.zone);
+  // How long a leg takes, in minutes, or null when it has no arrival.
+  const duration = (i) => (i.kind === 'leg' && i.arr ? Math.round((arrAt(i) - depAt(i)) / 60000) : null);
   const id = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
   // ---------- cleaning: everything that comes from a form, a link or a file goes through here ----------
@@ -40,8 +75,10 @@
     if (x.kind === 'leg') {
       const from = str(x.from, MAX.short), to = str(x.to, MAX.short), dep = when(x.dep);
       if (!from || !to || !exact(dep)) return null;
-      const arr = exact(when(x.arr)) && at(x.arr) >= at(dep) ? x.arr : '';
-      return { id: x.id, kind: 'leg', mode: MODES.includes(x.mode) ? x.mode : 'flight', from, to, dep, arr,
+      const depZone = zoneOr(x.depZone), arrZone = zoneOr(x.arrZone);
+      // Across zones the clock can go backwards (Tokyo 23:00 to Los Angeles 16:00): only the real moments are compared.
+      const arr = exact(when(x.arr)) && at(x.arr, '12:00', arrZone || depZone) >= at(dep, '12:00', depZone) ? x.arr : '';
+      return { id: x.id, kind: 'leg', mode: MODES.includes(x.mode) ? x.mode : 'flight', from, to, dep, depZone, arr, arrZone: arr ? arrZone : '',
         code: str(x.code, MAX.short), company: str(x.company, MAX.short), seat: str(x.seat, MAX.short), gate: str(x.gate, MAX.short),
         ref: str(x.ref, MAX.short), notes: str(x.notes, MAX.notes_), stamped };
     }
@@ -49,7 +86,7 @@
       const name = str(x.name, MAX.short), inn = when(x.in);
       if (!name || !inn) return null;
       const out = when(x.out) && at(x.out, '23:59') >= at(inn, '00:00') ? x.out : '';
-      return { id: x.id, kind: 'stay', name, address: str(x.address, MAX.long), in: inn, out,
+      return { id: x.id, kind: 'stay', name, address: str(x.address, MAX.long), in: inn, out, zone: zoneOr(x.zone),
         phone: str(x.phone, MAX.short), email: str(x.email, MAX.short), ref: str(x.ref, MAX.short), notes: str(x.notes, MAX.notes_), stamped };
     }
     return null;
@@ -75,16 +112,16 @@
   }
 
   // ---------- reading a trip ----------
-  const start = (item) => (item.kind === 'leg' ? at(item.dep) : at(item.in, '23:59'));
+  const start = (item) => (item.kind === 'leg' ? depAt(item) : inAt(item, '23:59'));
   // The trip as a list of moments in order: a leg leaves, a stay begins ('in'), a stay ends ('out').
   // A stay with no hour goes last in its first day and first in its last day, so it never sits in the middle of a leg.
   function timeline(trip) {
     const out = [];
     for (const item of trip.items) {
-      if (item.kind === 'leg') out.push({ type: 'leg', at: at(item.dep), day: item.dep.slice(0, 10), exact: true, item });
+      if (item.kind === 'leg') out.push({ type: 'leg', at: depAt(item), day: item.dep.slice(0, 10), exact: true, zone: item.depZone, item });
       else {
-        out.push({ type: 'in', at: at(item.in, '23:59'), day: item.in.slice(0, 10), exact: exact(item.in), item });
-        if (item.out) out.push({ type: 'out', at: at(item.out, '00:00'), day: item.out.slice(0, 10), exact: exact(item.out), item });
+        out.push({ type: 'in', at: inAt(item, '23:59'), day: item.in.slice(0, 10), exact: exact(item.in), zone: item.zone, item });
+        if (item.out) out.push({ type: 'out', at: outAt(item, '00:00'), day: item.out.slice(0, 10), exact: exact(item.out), zone: item.zone, item });
       }
     }
     const order = { out: 0, leg: 1, in: 2 };
@@ -105,15 +142,15 @@
   // What matters now: a leg under way ('now'), else the next moment to come ('next'), else null.
   function next(trip, now) {
     const tl = timeline(trip);
-    const moving = tl.filter((e) => e.type === 'leg' && e.at <= now && e.item.arr && at(e.item.arr) > now).pop();
+    const moving = tl.filter((e) => e.type === 'leg' && e.at <= now && e.item.arr && arrAt(e.item) > now).pop();
     if (moving) return { state: 'now', entry: moving };
-    const entry = tl.find((e) => (e.exact ? e.at > now : e.day >= dayOf(now)));
+    const entry = tl.find((e) => (e.exact ? e.at > now : e.day >= dayOf(now, e.zone)));
     return entry ? { state: 'next', entry } : null;
   }
   // Where you sleep today: the stay that covers today (the newest, on a day with a check-out and a check-in).
   function tonight(trip, now) {
-    const today = dayOf(now);
-    return trip.items.filter((i) => i.kind === 'stay' && i.in.slice(0, 10) <= today && (i.out ? i.out.slice(0, 10) > today : i.in.slice(0, 10) === today))
+    const covers = (i) => { const today = dayOf(now, i.zone); return i.in.slice(0, 10) <= today && (i.out ? i.out.slice(0, 10) > today : i.in.slice(0, 10) === today); };
+    return trip.items.filter((i) => i.kind === 'stay' && covers(i))
       .sort((a, b) => (a.in < b.in ? 1 : -1))[0] || null;
   }
   // The trip to put on the first page: one with a leg under way, else the one whose next moment comes first.
@@ -135,12 +172,12 @@
 
   // ---------- stamps ----------
   // An item can be stamped once it has begun: the leg has left, or the day of the check-in has come.
-  const started = (item, now) => (item.kind === 'leg' ? at(item.dep) <= now : item.in.slice(0, 10) <= dayOf(now));
-  // Stamps an item with today's date. The trip given is never changed. fresh is false when nothing happened.
+  const started = (item, now) => (item.kind === 'leg' ? depAt(item) <= now : item.in.slice(0, 10) <= dayOf(now, item.zone));
+  // Stamps an item with today's date, the date it is where the item is. The trip given is never changed. fresh is false when nothing happened.
   function stamp(trip, itemId, now) {
     const item = trip.items.find((i) => i.id === itemId);
     if (!item || item.stamped || !started(item, now)) return { trip, fresh: false };
-    return { trip: { ...trip, items: trip.items.map((i) => (i.id === itemId ? { ...i, stamped: dayOf(now) } : i)) }, fresh: true };
+    return { trip: { ...trip, items: trip.items.map((i) => (i.id === itemId ? { ...i, stamped: dayOf(now, i.kind === 'leg' ? i.arrZone || i.depZone : i.zone) } : i)) }, fresh: true };
   }
   // Every stamp of every trip, oldest first: [{ trip, item }].
   function stamps(trips) {
@@ -208,7 +245,7 @@
     });
   }
 
-  const Journal = { MODES, COVERS, at, dayOf, id, clean, cleanItem, cleanNote, timeline, span, status, next, tonight, current, until, started, stamp, stamps, place, pack, merge, encode, decode, demo };
+  const Journal = { MODES, COVERS, at, dayOf, offset, validZone, depAt, arrAt, inAt, outAt, duration, id, clean, cleanItem, cleanNote, timeline, span, status, next, tonight, current, until, started, stamp, stamps, place, pack, merge, encode, decode, demo };
   if (typeof module === 'object' && module.exports) module.exports = Journal;
   else root.Journal = Journal;
 })(typeof self !== 'undefined' ? self : this);

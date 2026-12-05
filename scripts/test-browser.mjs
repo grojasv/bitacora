@@ -105,13 +105,15 @@ async function newTrip(page, name) {
   await page.locator('form[data-form=trip] button[type=submit]').click();
   await page.locator('.cover').waitFor();
 }
-async function addLeg(page, { from, to, dep, arr, code }) {
+async function addLeg(page, { from, to, dep, arr, code, depZone, arrZone }) {
   await page.locator('#addLeg').click();
   await page.locator('input[name=from]').fill(from);
   await page.locator('input[name=to]').fill(to);
   await page.locator('input[name=dep]').fill(dep);
   if (arr) await page.locator('input[name=arr]').fill(arr);
   if (code) await page.locator('input[name=code]').fill(code);
+  if (depZone != null) await page.locator('input[name=depZone]').fill(depZone);
+  if (arrZone != null) await page.locator('input[name=arrZone]').fill(arrZone);
   await page.locator('form[data-form=leg] button[type=submit]').click();
 }
 
@@ -267,6 +269,30 @@ await test('journal: new, a leg and a stay in order, next up, details, stamp, pa
   assert.match(await page.locator('#toast').innerText(), /arrival cannot be before/);
   assert.equal((await trips(page))[0].items.length, 3);
 
+  // Time zones: a leg remembers the zone of each end, the page says whose clock it is and what the phone's shows.
+  const zoned = { timeZone: 'Asia/Tokyo', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' };
+  const tokyo = (hours) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', zoned).formatToParts(Date.now() + hours * 3600e3).map((x) => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+  // (the leg form is still open from the refusal above)
+  assert.equal(await page.locator('input[name=depZone]').inputValue(), await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), 'a new leg starts in the phone\'s zone');
+  assert.ok(await page.locator('#zones option[value="Africa/Casablanca"]').count(), 'the zones can be picked from a list');
+  await page.locator('input[name=dep]').fill(when(60)); await page.locator('input[name=arr]').fill(''); await page.locator('input[name=depZone]').fill('Tokio');
+  await page.locator('form[data-form=leg] button[type=submit]').click();
+  assert.match(await page.locator('#toast').innerText(), /do not know that time zone/);
+  await page.locator('.back').click();
+  await page.locator('#addLeg').waitFor();
+  await addLeg(page, { from: 'Tokyo', to: 'Osaka', dep: tokyo(200), arr: tokyo(202.5), depZone: 'Asia/Tokyo', arrZone: '' });
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 3);
+  const tk = (await trips(page))[0].items.find((i) => i.from === 'Tokyo');
+  assert.equal(tk.depZone, 'Asia/Tokyo');
+  await page.locator('.ticket').last().click();
+  await page.locator('.sheet.is-leg').waitFor();
+  assert.match(await page.locator('.times').innerText(), /Tokyo time \(UTC\+9\)[\s\S]*On your phone:/, 'whose clock it is, and the phone\'s');
+  assert.match(await page.locator('.fields').innerText(), /Duration\s*2 h 30 min/i);
+  const ahead = await page.evaluate(([id, itemId]) => (Journal.depAt(JSON.parse(localStorage.getItem(`${id}.trips`))[0].items.find((i) => i.id === itemId)) - Date.now()) / 3600e3, [STORE, tk.id]);
+  assert.ok(Math.abs(ahead - 200) < 0.1, `the countdown counts to the real moment, 200 h away (${ahead.toFixed(2)})`);
+  await page.locator('#delItem').click(); await page.locator('#delItem').click();
+  await page.locator('.plan').waitFor();
+
   await page.goto(URL_); // the hub: what is next, with a countdown, and the shelf
   assert.match(await page.locator('.next').innerText(), /Next up · Lisbon[\s\S]*Casa do Sello/i);
   assert.match(await page.locator('.book').innerText(), /Lisbon[\s\S]*Under way/i);
@@ -281,7 +307,7 @@ await test('journal: new, a leg and a stay in order, next up, details, stamp, pa
   await page.locator('.back').click();
   await page.locator('.ticket').first().click(); // the leg that already left
   await page.locator('.sheet.is-leg').waitFor();
-  assert.match(await page.locator('.field').first().innerText(), /TP 1013/);
+  assert.match(await page.locator('.fields').innerText(), /Duration\s*2 h\s[\s\S]*TP 1013/i, 'a round duration has no "0 min"');
   await page.locator('#stampBtn').click();
   await page.locator('#stamp svg').waitFor();
   assert.match(await page.locator('#toast').innerText(), /Lisboa/, 'Sello names the place it stamped');
