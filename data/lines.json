@@ -43,5 +43,10 @@
     "es": ["¡Cuaderno recibido! Ya está en tu estantería.", "Ya lo tienes, también sin conexión."],
     "ca": ["Quadern rebut! Ja és al teu prestatge.", "Ja el tens, també sense connexió."],
     "en": ["Journal received! It is on your shelf now.", "You have it now, offline too."]
+  },
+  "secret": {
+    "es": ["¡Me has pillado! Bajo el mango guardo tinta dorada.", "Shhh. Soy el sello oficial de los secretos.", "Cinco toques, cinco sellos. ¡Esto merece un pasaporte nuevo!"],
+    "ca": ["M'has enxampat! Sota el mànec hi guardo tinta daurada.", "Xxt. Sóc el segell oficial dels secrets.", "Cinc tocs, cinc segells. Això mereix un passaport nou!"],
+    "en": ["You caught me! I keep golden ink under my handle.", "Shhh. I am the official stamp of secrets.", "Five taps, five stamps. This calls for a new passport!"]
   }
 }

@@ -1,5 +1,5 @@
-// Bitácora: effects. The intro (played through kit/intro.js), the mascot's small life (eyes that follow a tap, a blink), and bursts of
-// ink drops and stars for good moments (a fresh stamp). All optional: nothing here changes data, and everything is skipped with
+// Bitácora: effects. The intro (played through kit/intro.js), the mascot's small life (eyes that follow a tap, a blink), bursts of
+// ink drops and stars for good moments (a fresh stamp), and the kit's costumes and secrets. All optional: nothing here changes data, and everything is skipped with
 // prefers-reduced-motion (style.css also switches every animation off).
 (() => {
   const { t, esc, T, calm } = App;
@@ -54,8 +54,10 @@
     lookTimer = setTimeout(() => { g.style.transform = ''; }, 1500);
   });
 
-  // ---------- a costume for the season (the anchors on Sello's knob, eyes and hand are in app.json) ----------
+  // ---------- the kit's surprises: a costume for the season (the anchors on Sello's knob, eyes and hand are in app.json),
+  // and secrets: five quick taps on Sello, the Konami code or a long press on the footer's version (never while busy) ----------
   Kit.season.start();
+  Kit.secrets.start({ mascot: '#heroMascot', line: () => App.line('secret'), say: (text) => App.show(text, { pose: 'cheer' }) });
 
   App.fx = { burst, intro };
   intro();

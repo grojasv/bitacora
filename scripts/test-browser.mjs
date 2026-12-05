@@ -517,6 +517,52 @@ await test('costume: ?season= dresses Sello inside his own body, follows a redra
   assert.equal(await page.locator('.kit-costume').count(), 0, 'no costume when forced off');
 });
 
+// ---------- the kit: secrets ----------
+await test('secrets: five quick taps make Sello do something silly and say a secret line; the Konami code starts the party', {}, async (page) => {
+  await hub(page);
+  await page.locator('.langs [data-lang=en]').click();
+  for (let i = 0; i < 5; i++) await page.locator('#heroMascot').click();
+  await page.waitForFunction(() => /golden ink|official stamp of secrets|new passport/.test(document.getElementById('bubble').textContent), null, { timeout: 2000 });
+  assert.ok(await page.evaluate(() => !!document.querySelector('#heroMascot.kit-spin, #heroMascot.kit-jump')), 'a silly move');
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(k);
+  await page.locator('.kit-party img').first().waitFor({ state: 'attached' });
+  assert.ok(await page.locator('.kit-party img').count() > 10, 'it rains Sellos');
+  assert.equal(await page.locator('.kit-party').evaluate((e) => getComputedStyle(e).pointerEvents), 'none', 'the party never takes a tap');
+  await page.locator('#newTrip').click(); // the app works under it
+  await page.locator('form[data-form=trip]').waitFor();
+});
+await test('secrets: a long press on the version starts the party; nothing while busy or while a form holds unsaved input', {}, async (page) => {
+  await hub(page);
+  await page.evaluate(() => App.busy(true));
+  for (let i = 0; i < 5; i++) await page.locator('#heroMascot').click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#heroMascot.kit-spin, #heroMascot.kit-jump, #heroMascot.kit-glow').count(), 0, 'no secret while busy');
+  const v = await page.locator('.kit-ver-name').boundingBox();
+  await page.mouse.move(v.x + 5, v.y + 5); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up();
+  assert.equal(await page.locator('.kit-party').count(), 0, 'no party while busy');
+  await page.evaluate(() => App.busy(false));
+  await page.locator('#newTrip').click();
+  await page.locator('input[name=name]').fill('Half typed');
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(k, { delay: 5 });
+  await page.locator('.foot').click({ position: { x: 2, y: 2 } }); // leave the field: the code on the page itself
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(k);
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('.kit-party').count(), 0, 'no party over a form with unsaved input');
+  await page.goto(URL_);
+  await page.locator('.hero').waitFor();
+  const w = await page.locator('.kit-ver-name').boundingBox();
+  await page.mouse.move(w.x + 5, w.y + 5); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up();
+  await page.locator('.kit-party').waitFor({ state: 'attached' });
+});
+await test('secrets: with reduced motion nothing moves, the line is still said, the party is a still row', { motion: 'reduce' }, async (page) => {
+  await hub(page);
+  for (let i = 0; i < 5; i++) await page.locator('#heroMascot').click();
+  await page.locator('#heroMascot.kit-glow').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('#heroMascot.kit-spin, #heroMascot.kit-jump, .kit-confetti').count(), 0);
+  await page.evaluate(() => Kit.secrets.party());
+  await page.locator('.kit-party-calm').waitFor();
+});
+
 // ---------- the kit: Your data (backup and restore, photos too) ----------
 const photoCount = (page) => page.evaluate((id) => new Promise((ok) => { const r = indexedDB.open(id, 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').count(); q.onsuccess = () => ok(q.result); }; }), STORE);
 for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [false, true]) {
