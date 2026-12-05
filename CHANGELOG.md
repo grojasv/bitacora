@@ -2,6 +2,15 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.2.0] - 2026-12-05
+### Added
+- **A recorded voice for Sello** (`kit/speech.js` from the RV Labs kit 1.1.0, vendored in `kit/`): every Spanish line is a recording made
+  with Piper, an open-source voice that runs on the computer. Stamps of the example trip are recorded too; a stamp of a place the
+  traveller typed, and Catalan and English, are read by the phone's voice, now the best one it has (ranked, at a natural pitch) instead
+  of the first match, which on Apple devices was a robotic one. Clips are cached for offline use and kept across releases.
+- `npm run speech` records what is missing (`speech/phrases.mjs` lists what Sello may say). `npm test` runs the kit check, the recordings check and `scripts/test-speech.mjs`.
+- Service worker cache `bitacora-0.2.0`.
+
 ## [0.1.0] - 2026-12-05
 ### Added
 - Journals: one per trip, kept on the phone. Legs (flight, train, bus, boat, car) and stays, shown in order of time as ticket stubs and luggage tags.

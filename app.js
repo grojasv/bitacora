@@ -8,7 +8,7 @@
 //   App.need('file', fallback)                a data/file.json to load before the first render
 //   Object.assign(App.T, { key: { es, ca, en } })  strings
 window.App = (() => {
-  const VERSION = '0.1.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.2.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   const ID = 'bitacora'; // the repo name: intro key, cache name, URL
   const STORE = 'bitacora'; // the storage prefix: the repo name too, unless an older app keeps its own
   const NAME = 'Bitácora';

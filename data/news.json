@@ -1,5 +1,16 @@
 [
   {
+    "id": 2,
+    "version": "0.2.0",
+    "date": "2026-12-05",
+    "emoji": "🎙️",
+    "text": {
+      "es": "Sello tiene voz nueva: sus frases suenan grabadas, también sin conexión.",
+      "ca": "En Sello té veu nova: les seves frases sonen gravades, també sense connexió.",
+      "en": "Sello has a new voice: the lines are recorded, and work offline too."
+    }
+  },
+  {
     "id": 1,
     "version": "0.1.0",
     "date": "2026-12-05",

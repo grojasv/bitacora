@@ -4,10 +4,12 @@
 // CACHE is named after the version (scripts/validate.mjs checks it). Each release changes this file, so the browser
 // installs the new worker, which takes over at once and deletes every older cache; app.js then reloads the page once.
 // SHELL lists every file the app needs offline (scripts/validate.mjs checks that each one exists).
-const CACHE = 'bitacora-0.1.0';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'fx.js', 'journal.js', 'stamp.js', 'trips.js', 'notes.js', 'share.js', 'passport.js', 'mascot.js', 'sound.js', 'manifest.webmanifest', 'CHANGELOG.md',
+// The recorded voice clips are not in it: kit/speech.js keeps them in its own cache, `bitacora-speech`, across releases
+// (their file names never change meaning), so this worker leaves that cache and those requests alone.
+const CACHE = 'bitacora-0.2.0';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'fx.js', 'journal.js', 'stamp.js', 'trips.js', 'notes.js', 'share.js', 'passport.js', 'mascot.js', 'kit/speech.js', 'sound.js', 'manifest.webmanifest', 'CHANGELOG.md',
   'icons/icon.svg', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
-  'data/lines.json', 'data/news.json', 'data/demo.json'];
+  'data/lines.json', 'data/news.json', 'data/demo.json', 'speech/manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -15,7 +17,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && !k.endsWith('-speech')).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -25,6 +27,7 @@ self.addEventListener('fetch', (e) => {
   // Google Fonts are cached too, for an app that adds one (Bitácora uses system fonts).
   const fonts = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (request.method !== 'GET' || (url.origin !== location.origin && !fonts)) return;
+  if (/\/speech\/\w+\/[^/]+$/.test(url.pathname)) return; // a voice clip: kit/speech.js caches it itself
   e.respondWith(fetch(request, fonts ? {} : { cache: 'no-cache' })
     .then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(request, copy)); }

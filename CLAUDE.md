@@ -12,7 +12,10 @@ It looks like an old journal. Sello, a rubber stamp with a face, is the mascot, 
 - **Everything from a form, a link or a file goes through `Journal.clean` before it is saved, and through `esc()` before it is shown.**
 - `fx.js`: effects only (intro, ink bursts, eyes). Never changes data; everything is skipped with `prefers-reduced-motion`. `?intro` forces the intro.
 - `mascot.js`: Sello as SVG (`Mascot.svg(pose)`, `Mascot.head(pose)`), UMD so the scripts reuse it.
-- `sound.js`: `Sound.play(name)` and `Sound.speak(text, lang)`. One mute for both.
+- `sound.js`: `Sound.play(name)` and `Sound.speak(text, lang)`. One mute for both. The voice is `kit/speech.js`: recorded clips in `speech/`,
+  the phone's best voice for the rest. After changing a line, `npm run speech` (`npm test` fails until it is done). See the
+  [voice guide](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/SPEECH.md).
+- `kit/`: the RV Labs kit, vendored from rvlabs-skeleton (`scripts/sync.mjs` there). **Never edit it here**; `kit/tools/check.mjs` fails on any change. Only `kit/speech.js` is loaded.
 - `data/lines.json`, `data/news.json`, `data/demo.json` (the example trip): all the content. Formats in `SPEC.md`.
 - `raw/`: private source material, if any. **Gitignored. Never commit or publish it.**
 
@@ -25,7 +28,7 @@ It looks like an old journal. Sello, a rubber stamp with a face, is the mascot, 
 - The example trip uses invented names, phone numbers and addresses. **Never commit a real trip.**
 
 ## Rules
-- `npm test` must pass before every commit: `validate.mjs`, `test.mjs` and `test-browser.mjs` (real Chrome through playwright-core; `npm install` once).
+- `npm test` must pass before every commit: `validate.mjs`, the kit check, the recordings check, `test.mjs`, `test-speech.mjs` and `test-browser.mjs` (real Chrome through playwright-core; `npm install` once).
 - Every rule change in a pure file gets a test. Every new screen gets a browser test, including the sizes below.
 - Everything that needs a user gesture (sound, speech) happens inside a tap.
 - Anything that must not be cut by an update reload calls `App.busy(true)` and then `App.busy(false)`.

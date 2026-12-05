@@ -20,7 +20,7 @@ the flight card with a seal, and the example trip to Morocco.
 | Languages | ES / CA / EN, choice remembered. **ES is the source.** What the traveller writes is never translated. |
 | Mascot | **Sello**, a wooden rubber stamp with a face: round knob, brass band, oxblood rubber pad. Poses: idle, cheer (jumps and leaves its mark), think, oops (an ink blot). Chosen 2026-12-05. |
 | Style | An old journal: aged paper with ruled lines, sepia ink, an oxblood leather cover, a serif for titles and a typewriter face for what is printed on a ticket. Dark is the cover by lamplight. System fonts only. |
-| Sound | Soft synthesised effects (a page, a stamp thump) and Sello's voice. On by default; one mute. Routine saves are shown but not spoken. |
+| Sound | Soft synthesised effects (a page, a stamp thump) and Sello's voice: Spanish lines are recorded (Piper), anything else is read by the phone's best voice. On by default; one mute. Routine saves are shown but not spoken. |
 | Journals | Several, one per trip. Each has legs, stays and notes. The first page shows the one whose next moment comes first. |
 | Legs | Flight, train, bus, boat, car. From, to and the departure are required. |
 | Stays | Name and check-in day are required; hours are optional. |

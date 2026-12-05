@@ -510,7 +510,7 @@ await test('updates: no reload on first install, waits while busy, reloads once,
   await page.evaluate(() => { window.__same = 1; });
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => window.__same), 1, 'the first install does not reload the page');
-  const cache = await page.evaluate(() => caches.keys());
+  const cache = await page.evaluate(() => caches.keys().then((k) => k.filter((n) => !n.endsWith('-speech')))); // recorded voice clips live in their own cache, kept across releases
   assert.deepEqual(cache, [`${ID}-${VERSION}`], 'the cache is named after the version');
   bumped = true; // a new release is out
   await page.evaluate(() => { App.busy(true); document.dispatchEvent(new Event('visibilitychange')); }); // the app comes back to the screen
@@ -522,7 +522,7 @@ await test('updates: no reload on first install, waits while busy, reloads once,
   await reloaded;
   await page.locator('.hero').waitFor();
   assert.equal(await page.evaluate(() => window.__same), undefined, 'reloaded once the app was free');
-  assert.deepEqual(await page.evaluate(() => caches.keys()), [`${ID}-${VERSION}-next`], 'the old cache is gone');
+  assert.deepEqual(await page.evaluate(() => caches.keys().then((k) => k.filter((n) => !n.endsWith('-speech')))), [`${ID}-${VERSION}-next`], 'the old cache is gone');
   bumped = false;
   await ctx.setOffline(true);
   await page.reload();
