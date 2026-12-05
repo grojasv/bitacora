@@ -54,6 +54,9 @@
     lookTimer = setTimeout(() => { g.style.transform = ''; }, 1500);
   });
 
+  // ---------- a costume for the season (the anchors on Sello's knob, eyes and hand are in app.json) ----------
+  Kit.season.start();
+
   App.fx = { burst, intro };
   intro();
 })();

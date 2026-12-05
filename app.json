@@ -13,5 +13,20 @@
   "prefix": "bitacora",
   "birthday": "12-05",
   "shelf": { "blurb": "Sello, a rubber stamp, keeps your flights, trains and stays on your phone, offline, and stamps every stop.", "color": "#7a2e1d" },
-  "backup": { "skip": ["lastVersion"] }
+  "backup": { "skip": ["lastVersion"] },
+  "costume": {
+    "into": ".mascot-body",
+    "ink": "#2b2118",
+    "stroke": 4,
+    "head": { "x": 100, "y": 28, "w": 60, "tilt": -6 },
+    "eyes": { "x": 100, "y": 128, "w": 78 },
+    "hand": { "x": 181, "y": 170, "w": 40, "tilt": 8 },
+    "poses": {
+      "cheer": { "hand": { "x": 180, "y": 94, "tilt": 12 } },
+      "think": { "hand": { "x": 171, "y": 116, "tilt": -6 } },
+      "oops": { "hand": { "x": 184, "y": 106, "tilt": 14 } }
+    },
+    "seasons": { "birthday": { "head": { "w": 74, "y": 30 } }, "newyear": { "head": { "w": 74, "y": 30 } } },
+    "preview": { "scripts": ["mascot.js"], "svg": "Mascot.svg(pose)", "poses": ["idle", "cheer", "think", "oops"] }
+  }
 }

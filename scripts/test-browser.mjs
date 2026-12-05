@@ -500,6 +500,23 @@ await test('shell: footer, What\'s new, mute, install help, mascot', {}, async (
   assert.match(await page.locator('.blank').innerText(), /ya no existe/);
 });
 
+// ---------- the kit: costumes ----------
+await test('costume: ?season= dresses Sello inside his own body, follows a redraw, room above the hat, ?season=none leaves him bare', { width: 320, height: 568 }, async (page) => {
+  await hub(page, `${URL_}?season=christmas`);
+  await page.locator('#heroMascot svg[data-kit-costume="christmas"] .mascot-body > .kit-costume-christmas').waitFor({ state: 'attached' });
+  const gap = await page.evaluate(() => document.querySelector('#heroMascot .kit-costume').getBoundingClientRect().top - document.querySelector('.top').getBoundingClientRect().bottom);
+  assert.ok(gap >= 0, `the hat stays clear of the header (${gap.toFixed(1)}px)`);
+  await page.locator('#heroMascot').click(); // Sello is drawn again with another pose: the costume comes back by itself
+  await page.evaluate(() => App.say('poke', null, { quiet: true, pose: 'cheer' }));
+  await page.waitForTimeout(50);
+  assert.equal(await page.locator('#heroMascot .kit-costume').count(), 1, 'one hat, also after a redraw');
+  await hub(page, `${URL_}?season=summer`);
+  await page.locator('#heroMascot .mascot-body > .kit-costume-summer').waitFor({ state: 'attached' });
+  await hub(page, `${URL_}?season=none`);
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('.kit-costume').count(), 0, 'no costume when forced off');
+});
+
 // ---------- updates and offline (a real service worker) ----------
 await test('updates: no reload on first install, waits while busy, reloads once, works offline', { sw: true }, async (page, ctx) => {
   bumped = false;

@@ -4,3 +4,5 @@ node_modules/
 .claude/launch.json
 # Private source material: never published
 raw/
+# The costume contact sheet (node kit/tools/costumes.mjs): look at it, never commit it
+costumes.png
