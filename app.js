@@ -66,9 +66,9 @@ window.App = (() => {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toastEl.hidden = true; }, ms);
   }
-  // The mascot says a line: in the hub's bubble when it is on screen, else in a toast. Spoken unless quiet.
-  function say(key, vars, { quiet = false, pose } = {}) {
-    const text = line(key, vars), bubble = $('bubble');
+  // Shows a line: in the hub's bubble when it is on screen, else in a toast. Spoken unless quiet.
+  function show(text, { quiet = false, pose } = {}) {
+    const bubble = $('bubble');
     if (bubble) {
       bubble.textContent = text;
       bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
@@ -77,6 +77,10 @@ window.App = (() => {
     if (!quiet) window.Sound?.speak(text, L.lang);
     return text;
   }
+  // The mascot says a line from data/lines.json.
+  const say = (key, vars, opts) => show(line(key, vars), opts);
+  // The kit speaks through Sello: its messages (a copy saved) are shown, not spoken, like every routine save.
+  Kit.config({ say: (text) => show(text, { quiet: true, pose: 'cheer' }), toast: (text, o) => toast(text, o) });
 
   // ---------- routes, actions, tabs ----------
   const routes = {}, acts = {}, homeCards = [];
@@ -168,7 +172,7 @@ window.App = (() => {
   });
 
   return {
-    VERSION, ID, STORE, NAME, LANGS, LOCALE, T, t, esc, $, view, store, data, need, mascot, line, say, toast, calm,
+    VERSION, ID, STORE, NAME, LANGS, LOCALE, T, t, esc, $, view, store, data, need, mascot, line, say, show, toast, calm,
     routes, acts, tabs, homeCards, go, route, dateFmt, busy: (on, who) => Kit.update.busy(on, who),
     get lang() { return L.lang; },
   };

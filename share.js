@@ -137,13 +137,14 @@
   };
 
   homeCards.push(() => `<p class="center open-file"><label class="link">${esc(t('openFile'))}<input type="file" id="fileInput" accept=".json,application/json" hidden></label></p>`);
-  document.addEventListener('change', async (e) => {
-    if (e.target.id !== 'fileInput' || !e.target.files[0]) return;
+  // Opens a journal file (from the first page, or chosen by mistake in Your data): keeps it, photos too, and shows it.
+  async function openFile(file) {
     App.busy(true);
     try {
-      const file = e.target.files[0];
       if (file.size > 80e6) throw new Error('too big');
       const box = JSON.parse(await file.text()), incoming = box?.app === FILE ? Journal.clean(box.trip) : null;
+      // A copy of all your data, opened here: Your data asks before it replaces anything.
+      if (!incoming && box?.app === FILE && box.data && App.backup) { App.busy(false); App.backup.importAll(file); return; }
       if (!incoming) throw new Error('not a journal');
       await App.photos.unpack(box.photos);
       const trip = keep(incoming);
@@ -152,7 +153,14 @@
       window.Sound?.play('oops');
       App.toast(t('fileBad'), { pose: 'oops' });
     }
-    e.target.value = '';
     App.busy(false);
+  }
+  // A journal file has a trip; a copy of all your data (Your data, kit/backup.js) has data instead.
+  App.journalFile = { open: openFile, is: (box) => box?.app === FILE && !!box.trip && !box.data };
+  document.addEventListener('change', async (e) => {
+    if (e.target.id !== 'fileInput' || !e.target.files[0]) return;
+    const file = e.target.files[0];
+    e.target.value = '';
+    await openFile(file);
   });
 })();

@@ -37,6 +37,7 @@
   const photos = {
     put: (id, blob) => tx('readwrite', (s) => s.put(blob, id)),
     get: (id) => tx('readonly', (s) => s.get(id)),
+    has: (id) => tx('readonly', (s) => s.getKey(id)).then((k) => k !== undefined, () => false),
     del: (ids) => (ids.length ? tx('readwrite', (s) => { ids.forEach((id) => s.delete(id)); }).catch(() => { /* nothing to clean */ }) : Promise.resolve()),
     // For a shared file: { id: 'data:image/jpeg;base64,…' } for the photos that are still there.
     async pack(ids) {

@@ -517,6 +517,106 @@ await test('costume: ?season= dresses Sello inside his own body, follows a redra
   assert.equal(await page.locator('.kit-costume').count(), 0, 'no costume when forced off');
 });
 
+// ---------- the kit: Your data (backup and restore, photos too) ----------
+const photoCount = (page) => page.evaluate((id) => new Promise((ok) => { const r = indexedDB.open(id, 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').count(); q.onsuccess = () => ok(q.result); }; }), STORE);
+for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [false, true]) {
+  await test('Your data sheet fits', { width, height, dark }, async (page) => {
+    await hub(page);
+    await page.locator('.kit-more-btn').click();
+    await page.locator('.kit-bk-export').waitFor();
+    await fits(page, ['.kit-sheet', '.kit-sheet-head h2', '.kit-bk-hint', '.kit-bk-last', '.kit-bk-export', '.kit-bk-import'], 'More sheet');
+  });
+}
+await test('Your data: the example trip and edits, a photo and a stamp: export, wipe the phone, import, everything is back', {}, async (page) => {
+  await demo(page);
+  await page.locator('.langs [data-lang=en]').click();
+  await addLeg(page, { from: 'Fez', to: 'Meknes', dep: when(60), code: 'ONCF 9' }); // an edit of the traveller's own
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 4);
+  await page.locator('.ticket').first().click();
+  await page.locator('#stampBtn').click();
+  await page.locator('#stamp svg').waitFor();
+  await page.goto(`${URL_}#/trip`);
+  await page.locator('.dividers a').nth(1).click();
+  await page.locator('#photoInput').setInputFiles({ name: 'door.png', mimeType: 'image/png', buffer: PNG });
+  await page.locator('textarea[name=text]').fill('The blue door');
+  await page.locator('#noteSave').click();
+  await page.locator('.polaroid img[src^="blob:"]').waitFor();
+  const before = await trips(page);
+  assert.equal(await photoCount(page), 1);
+
+  await page.goto(URL_);
+  await page.locator('.kit-more-btn').click();
+  assert.match(await page.locator('.kit-bk-hint').innerText(), /journals, notes, photos and stamps/);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.kit-bk-export').click()]);
+  assert.match(dl.suggestedFilename(), /^bitacora-\d{4}-\d{2}-\d{2}\.json$/);
+  const text = readFileSync(await dl.path(), 'utf8'), file = JSON.parse(text);
+  assert.equal(file.rvlabs, 'backup'); assert.equal(file.app, ID); assert.equal(file.version, VERSION);
+  assert.deepEqual(file.data.trips, before, 'every journal, item, note and stamp is in the file');
+  assert.equal(file.data.lang, 'en');
+  assert.ok(!('lastVersion' in file.data) && !('backupAt' in file.data), 'not the device\'s own notes');
+  assert.equal(Object.keys(file.photos).length, 1, 'the photo is in the file');
+  assert.match(Object.values(file.photos)[0], /^data:image\/jpeg;base64,/);
+  await page.locator('.kit-bk-last').filter({ hasText: /Last copy/ }).waitFor();
+
+  // A new phone: nothing in localStorage, no photos.
+  await page.evaluate((id) => new Promise((ok) => { localStorage.clear(); localStorage.setItem(`${id}.mute`, 'true'); const r = indexedDB.deleteDatabase(id); r.onsuccess = r.onerror = r.onblocked = () => ok(); }), STORE);
+  await page.goto(URL_);
+  await page.reload();
+  await page.locator('[data-act=demo]').waitFor();
+  assert.equal(await trips(page), null, 'wiped');
+  await page.locator('.langs [data-lang=en]').click();
+  await page.locator('.kit-more-btn').click();
+  const input = page.locator('.kit-bk-import input');
+  await input.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...file, app: 'padel-score' })) });
+  await page.locator('.kit-bk-msg').filter({ hasText: /another app \(padel-score\)/ }).waitFor({ timeout: 3000 }); // another app's copy is refused
+  await input.setInputFiles({ name: dl.suggestedFilename(), mimeType: 'application/json', buffer: Buffer.from(text) });
+  await page.locator('.kit-bk-confirm').waitFor();
+  const facts = await page.locator('.kit-bk-facts').innerText();
+  assert.match(facts, /Journals: 1 · legs: 4 · stays: 2/);
+  assert.match(facts, /Notes: 3 · with a photo: 1/);
+  assert.match(facts, /Stamps: 1/);
+  await page.locator('.kit-bk-no').click(); // no: the phone is left as it was
+  assert.equal(await trips(page), null);
+  await page.waitForTimeout(100);
+  assert.equal(await photoCount(page), 0, 'no photo left behind after a no');
+  await input.setInputFiles({ name: dl.suggestedFilename(), mimeType: 'application/json', buffer: Buffer.from(text) });
+  const reloaded = page.waitForEvent('load');
+  await page.locator('.kit-bk-yes').click();
+  await reloaded;
+  await page.locator('.hero').waitFor();
+  assert.deepEqual(await trips(page), before, 'every journal is back, as it was');
+  assert.equal(await stored(page, 'lang'), 'en');
+  assert.match(await page.locator('.book').innerText(), /Marruecos en tren/);
+  await page.goto(`${URL_}#/trip`);
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 4);
+  assert.equal(await page.locator('.ticket .done').count(), 1, 'the stamp is back');
+  await page.locator('.dividers a').nth(1).click();
+  await page.locator('.polaroid img[src^="blob:"]').waitFor();
+  assert.ok(await page.locator('.polaroid img').evaluate((img) => img.decode().then(() => img.naturalWidth > 0)), 'the photo is back, whole');
+  await page.goto(`${URL_}#/passport`);
+  assert.match(await page.locator('#stampCount').innerText(), /One stamp/);
+});
+await test('Your data and journal files: each opens where the other is chosen', {}, async (page) => {
+  await demo(page);
+  await page.locator('.dividers a').nth(2).click();
+  const [jf] = await Promise.all([page.waitForEvent('download'), page.locator('#sendFile').click()]);
+  const journal = readFileSync(await jf.path());
+  await page.goto(URL_);
+  await page.locator('.kit-more-btn').click();
+  const [bf] = await Promise.all([page.waitForEvent('download'), page.locator('.kit-bk-export').click()]);
+  const backup = readFileSync(await bf.path());
+  await page.evaluate((id) => { localStorage.removeItem(`${id}.trips`); }, STORE);
+  await page.goto(`${URL_}#/passport`); await page.goto(URL_);
+  await page.locator('.kit-more-btn').click();
+  await page.locator('.kit-bk-import input').setInputFiles({ name: jf.suggestedFilename(), mimeType: 'application/json', buffer: journal });
+  await page.locator('.plan').waitFor(); // a journal file chosen in Your data opens as a journal, as before
+  assert.equal((await trips(page)).length, 1);
+  await page.goto(URL_);
+  await page.locator('#fileInput').setInputFiles({ name: bf.suggestedFilename(), mimeType: 'application/json', buffer: backup });
+  await page.locator('.kit-bk-confirm').waitFor(); // a copy chosen on the first page asks before it replaces anything
+  await page.locator('.kit-bk-no').click();
+});
+
 // ---------- updates and offline (a real service worker) ----------
 await test('updates: no reload on first install, waits while busy, reloads once, works offline', { sw: true }, async (page, ctx) => {
   bumped = false;

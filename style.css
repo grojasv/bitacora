@@ -296,6 +296,10 @@ p.stamp-area { font-style: italic; font-size: 0.92rem; }
 .foot .ver a { text-decoration: none; }
 .foot .ver a:hover { text-decoration: underline; }
 .foot .lab { opacity: 0.75; } /* the quiet RV Labs link: never louder than the app */
+/* The kit's sheets (More, Your data, kit.css): the journal's ink and paper, and its own "delete" button */
+.kit-sheet::backdrop { background: rgb(29 21 16 / 50%); }
+.kit-sheet-head h2 { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.08em; font-size: 1rem; }
+.btn.kit-danger { background: var(--ink-0); color: var(--card); }
 .foot .kit-more-btn { text-decoration: none; } .foot .kit-more-btn:hover { text-decoration: underline; } /* More reads like the links beside it */
 .install-help { max-width: 34ch; margin-inline: auto; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #d1432f; margin-left: 4px; vertical-align: 2px; }

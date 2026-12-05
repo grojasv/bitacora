@@ -7,7 +7,7 @@
 // The recorded voice clips are not in it: kit/speech.js keeps them in its own cache, `bitacora-speech`, across releases
 // (their file names never change meaning), so this worker leaves that cache and those requests alone.
 const CACHE = 'bitacora-0.2.0';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'fx.js', 'journal.js', 'stamp.js', 'trips.js', 'notes.js', 'share.js', 'passport.js', 'mascot.js', 'sound.js', 'manifest.webmanifest', 'CHANGELOG.md', 'app.json',
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'fx.js', 'journal.js', 'stamp.js', 'trips.js', 'notes.js', 'share.js', 'passport.js', 'yourdata.js', 'mascot.js', 'sound.js', 'manifest.webmanifest', 'CHANGELOG.md', 'app.json',
   'kit/core.js', 'kit/i18n.js', 'kit/intro.js', 'kit/update.js', 'kit/install.js', 'kit/news.js', 'kit/footer.js', 'kit/backup.js', 'kit/season.js', 'kit/secrets.js', 'kit/speech.js', 'kit/kit.css',
   'icons/icon.svg', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   'data/lines.json', 'data/news.json', 'data/demo.json', 'speech/manifest.json'];
