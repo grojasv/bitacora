@@ -9,7 +9,7 @@
 //   App.need('file', fallback)                a data/file.json to load before the first render
 //   Object.assign(App.T, { key: { es, ca, en } })  strings
 window.App = (() => {
-  const VERSION = '0.3.2'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.3.3'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'bitacora'; // the repo name: intro key, cache name, URL
   const STORE = 'bitacora'; // the storage prefix: the repo name too, unless an older app keeps its own
@@ -170,6 +170,13 @@ window.App = (() => {
   const tripsOf = (d) => (Array.isArray(d?.trips) ? d.trips.filter((x) => x && typeof x === 'object') : []);
   const photoIds = (d) => tripsOf(d).flatMap((x) => (Array.isArray(x.notes) ? x.notes : []).map((n) => n?.photo)).filter((id) => typeof id === 'string' && id);
   Kit.backup.start({
+    // A journal file (Share) chosen in Your data opens as a journal; anything else goes on to the kit, which checks and asks.
+    async accept(file, parsed, { close }) {
+      if (!window.App.journalFile?.is(parsed)) return false;
+      close();
+      window.App.journalFile.open(file);
+      return true;
+    },
     // What a copy holds, in the traveller's words (shown before an import).
     describe(d) {
       const trips = tripsOf(d), items = trips.flatMap((x) => (Array.isArray(x.items) ? x.items : []));
@@ -196,18 +203,6 @@ window.App = (() => {
       } finally { Kit.update.busy(false, 'backup'); }
     },
   });
-  // A journal file (Share) chosen in Your data opens as a journal; anything else goes on to the kit, which checks and asks.
-  // This runs in the capture phase, before the kit's own listener on the input.
-  document.addEventListener('change', (e) => {
-    const input = e.target.closest?.('.kit-bk-import input[type=file]'), file = input?.files?.[0];
-    if (!file) return;
-    e.stopPropagation();
-    input.value = '';
-    const box = input.closest('.kit-bk-main')?.parentElement;
-    file.text().then((s) => JSON.parse(s)).catch(() => null).then((obj) => {
-      if (window.App.journalFile?.is(obj)) { box?.closest('dialog')?.close(); window.App.journalFile.open(file); } else Kit.backup.importFile(file, box);
-    });
-  }, true);
 
   let loaded = false;
   const get = (name, d) => fetch(`data/${name}.json`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(name); return r.json(); }).catch(() => d);

@@ -2,6 +2,18 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.3.3] - 2026-12-05
+### Changed
+- RV Labs kit 1.2.1. A journal file chosen in Your data still opens as a journal, now through the kit's own `accept` hook
+  in `Kit.backup.start` instead of a capture-phase listener in `app.js` that stopped the kit's event. A full copy chosen on
+  the first page still goes to Your data (`share.js` calls `Kit.backup.importFile`).
+- The smallest supported screen is 360×640 (640×360 sideways), as in the RV Labs conventions: the browser and phone tests
+  check every screen at 360×640, 390×844, 412×915, 640×360 and 844×390, light and dark, with text at 130 % on 360×640 and
+  160 % on 390×844, and that the first page shows its main buttons at once at 360×640. The 320×568 checks are gone.
+- The body text is `1.0625rem` instead of `17px` (the same size), so the phone's text-size setting reaches it. At bigger text
+  the header wraps the language switch to a second line instead of pushing it off the screen.
+- Service worker cache `bitacora-0.3.3`.
+
 ## [0.3.2] - 2026-12-05
 ### Changed
 - **Sello has its own voice:** the Spanish clips are recorded again with the Piper voice `es_ES-sharvard-medium` (female speaker), calmer and slower (0.92×), to suit an old journal, and no longer like the other RV Labs mascots (`speech/config.json`).

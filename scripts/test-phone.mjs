@@ -1,5 +1,6 @@
 // The app in emulated phones (Google Chrome through playwright-core, as far as an emulator can go): node scripts/test-phone.mjs
-// An iPhone (Safari's user agent, 390×844 and 375×667, DPR 3) and an Android phone (Chrome's user agent, 412×915), touch only.
+// An iPhone (Safari's user agent, 390×844 and 375×667, DPR 3) and Android phones (Chrome's user agent, 412×915 and the smallest
+// supported screen, 360×640, also turned to 640×360), touch only.
 // Covers: every main screen used by taps alone (no hover, no keyboard), the install help each platform gets, the safe areas
 // with viewport-fit=cover (insets simulated), the installed app (display-mode: standalone), the update flow and offline,
 // turning the phone sideways, and text that is not cut with the system's text size raised. What only a real phone can
@@ -26,6 +27,8 @@ const PHONES = [
   { name: 'iPhone 390×844', ios: true, width: 390, height: 844, scale: 3, ua: IOS_UA, insets: { top: 47, bottom: 34, left: 0, right: 0 } },
   { name: 'iPhone SE 375×667', ios: true, width: 375, height: 667, scale: 3, ua: IOS_UA, insets: { top: 20, bottom: 0, left: 0, right: 0 } },
   { name: 'Android 412×915', ios: false, width: 412, height: 915, scale: 2.625, ua: ANDROID_UA, insets: { top: 24, bottom: 24, left: 0, right: 0 } },
+  // The floor of the RV Labs conventions: 360×640 upright, 640×360 sideways. Below it nothing is tested.
+  { name: 'Android 360×640', ios: false, width: 360, height: 640, scale: 3, ua: ANDROID_UA, insets: { top: 24, bottom: 0, left: 0, right: 0 } },
 ];
 
 const live = process.argv[2];
@@ -172,7 +175,7 @@ if (live) {
   for (const phone of PHONES) {
     await test('touch only: every main screen', phone, {}, (page) => journey(page, 'light'));
   }
-  await test('touch only, dark: every main screen', PHONES[1], { dark: true }, (page) => journey(page, 'dark'));
+  await test('touch only, dark: every main screen', PHONES[3], { dark: true }, (page) => journey(page, 'dark'));
 
   // ---------- install help: each platform gets its own ----------
   for (const phone of [PHONES[0], PHONES[2]]) {
@@ -222,7 +225,7 @@ if (live) {
   }
 
   // ---------- sideways: the browser turns with the phone (installed, the manifest keeps it upright) ----------
-  for (const phone of [PHONES[0], PHONES[2]]) {
+  for (const phone of [PHONES[0], PHONES[2], PHONES[3]]) {
     await test('orientation: turned sideways and back, nothing is cut', phone, {}, async (page) => {
       await hub(page);
       await tap(page, '[data-act=demo]');
@@ -240,7 +243,7 @@ if (live) {
   }
 
   // ---------- bigger text: the system's text size raised (Chrome's text-size-adjust, as Android's font scale does) ----------
-  for (const [phone, size] of [[PHONES[1], '130%'], [PHONES[2], '150%']]) {
+  for (const [phone, size] of [[PHONES[3], '130%'], [PHONES[0], '160%']]) {
     await test(`bigger text (${size}): nothing cut, nothing wider than the screen`, phone, {}, async (page) => {
       await page.addInitScript((s) => document.addEventListener('DOMContentLoaded', () => {
         document.head.insertAdjacentHTML('beforeend', `<style>html { -webkit-text-size-adjust: ${s} !important; text-size-adjust: ${s} !important; }</style>`);

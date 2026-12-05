@@ -3,7 +3,8 @@
 // Covers: the intro (plays, never flashes the hub, a tap skips it, no replay, ?intro, reduced motion), the language
 // switch, a journal from the first page to a stamp in the passport, notes with a photo, sharing by link and by file
 // between two phones, the footer, What's new, mute and install help, the update flow and offline, and that nothing
-// is cut off at 320×568 and 390×844 in light and dark. Any page error fails the test.
+// is cut off at the smallest supported screen (360×640, 640×360) and at 390×844, 412×915 and 844×390, light and dark, with
+// text at 130 % on 360×640 and 160 % on 390×844. Any page error fails the test.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,13 +17,15 @@ try { ({ chromium } = await import('playwright-core')); } catch { console.error(
 const ID = readFileSync(join(ROOT, 'app.js'), 'utf8').match(/const ID = '([^']+)'/)[1];
 const STORE = readFileSync(join(ROOT, 'app.js'), 'utf8').match(/const STORE = '([^']+)'/)[1]; // the storage prefix
 const VERSION = readFileSync(join(ROOT, 'app.js'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
+const KIT = JSON.parse(readFileSync(join(ROOT, 'kit/MANIFEST.json'), 'utf8')).kit;
 let bumped = false; // the update tests set this ('-next') to serve a newer sw.js, its cache name ending in it
 const server = await serve({ rewrite: (file, body) => (bumped && file === '/sw.js' ? body.toString().replace(/const CACHE = '([^']+)'/, `const CACHE = '$1${bumped === true ? '-next' : bumped}'`) : body) });
 const URL_ = server.url;
 const browser = await chromium.launch({ channel: 'chrome' });
 
 let passed = 0, failed = 0;
-async function test(name, { width = 390, height = 844, dark = false, motion = 'no-preference', sw = false, setup } = {}, fn) {
+// text: the traveller's text size in per cent (130 = 130 %): the browser's default font size, as a text-size setting sets it.
+async function test(name, { width = 390, height = 844, dark = false, motion = 'no-preference', sw = false, setup, text = 100 } = {}, fn) {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: motion, locale: 'es-ES', hasTouch: true, serviceWorkers: sw ? 'allow' : 'block' });
   const page = await ctx.newPage();
   const errors = [];
@@ -36,11 +39,12 @@ async function test(name, { width = 390, height = 844, dark = false, motion = 'n
       window.__firstFrame = { intro: document.documentElement.classList.contains('kit-intro'), hubShown: !!top && getComputedStyle(top).visibility !== 'hidden' };
     });
   }, [STORE, setup]);
+  if (text !== 100) await (await ctx.newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: Math.round(16 * text / 100), fixed: Math.round(13 * text / 100) } });
   try {
     await fn(page, ctx);
     assert.deepEqual(errors, [], 'page errors');
     passed++;
-  } catch (e) { failed++; console.error(`✗ ${name} (${width}×${height}${dark ? ' dark' : ''})\n  ${e.message.split('\n').slice(0, 8).join('\n  ')}`); }
+  } catch (e) { failed++; console.error(`✗ ${name} (${width}×${height}${dark ? ' dark' : ''}${text !== 100 ? ` text ${text} %` : ''})\n  ${e.message.split('\n').slice(0, 8).join('\n  ')}`); }
   await ctx.close();
 }
 
@@ -117,9 +121,29 @@ async function addLeg(page, { from, to, dep, arr, code, depZone, arrZone }) {
   await page.locator('form[data-form=leg] button[type=submit]').click();
 }
 
-// ---------- every screen at both phone sizes, light and dark ----------
-for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [false, true]) {
-  await test('screens fit: hub, journal, leg, stay, forms, notes, sharing, passport, What\'s new, changelog', { width, height, dark }, async (page) => {
+// ---------- every screen at every phone size, light and dark ----------
+// The floor is 360×640 in portrait and 640×360 sideways (the RV Labs conventions); below it nothing is tested.
+const SIZES = [[360, 640], [390, 844], [412, 915], [640, 360], [844, 390]];
+// The main action is on screen at once, above the bottom nav, without scrolling.
+async function onScreen(page, sel, where) {
+  const r = await page.evaluate((s) => {
+    const b = document.querySelector(s).getBoundingClientRect(), nav = document.getElementById('nav');
+    return { top: b.top, bottom: b.bottom, limit: nav && !nav.hidden ? nav.getBoundingClientRect().top : innerHeight };
+  }, sel);
+  assert.ok(r.top >= 0 && r.bottom <= r.limit + 1, `${where}: ${sel} is not on screen without scrolling (${Math.round(r.top)} to ${Math.round(r.bottom)}, room to ${Math.round(r.limit)})`);
+}
+await test('one screen at the floor: the first page shows its main buttons without scrolling', { width: 360, height: 640 }, async (page) => {
+  await hub(page);
+  await onScreen(page, '#newTrip', 'empty hub');
+  await page.locator('[data-act=demo]').click();
+  await page.locator('.plan').waitFor();
+  await page.goto(URL_);
+  await page.locator('.next').waitFor();
+  await onScreen(page, '.next', 'hub with a journal');
+});
+const runs = [...SIZES.flatMap(([width, height]) => [false, true].map((dark) => ({ width, height, dark }))), { width: 360, height: 640, text: 130 }, { width: 390, height: 844, text: 160 }];
+for (const o of runs) {
+  await test('screens fit: hub, journal, leg, stay, forms, notes, sharing, passport, What\'s new, changelog', o, async (page) => {
     await hub(page);
     await fits(page, [...SHELL, '.hero', '.mascot', '.bubble', '.blank', '#newTrip', '[data-act=demo]', '.open-file', '#installBtn'], 'empty hub');
     await clearOfNav(page, 'hub');
@@ -477,7 +501,7 @@ await test('shell: footer, What\'s new, mute, install help, mascot', {}, async (
   await page.evaluate((id) => localStorage.setItem(`${id}.newsSeen`, '0'), STORE); // as if a release came out since the last visit
   await page.reload();
   await page.locator('.news-card').waitFor();
-  assert.equal(await page.locator('.foot .dot').count(), 1, 'the footer marks the news');
+  assert.equal(await page.locator('.foot .kit-dot').count(), 1, 'the footer marks the news');
   await page.locator('.news-card').click();
   await page.locator('.news li').first().waitFor();
   await page.goto(URL_);
@@ -501,7 +525,7 @@ await test('shell: footer, What\'s new, mute, install help, mascot', {}, async (
 });
 
 // ---------- the kit: costumes ----------
-await test('costume: ?season= dresses Sello inside his own body, follows a redraw, room above the hat, ?season=none leaves him bare', { width: 320, height: 568 }, async (page) => {
+await test('costume: ?season= dresses Sello inside his own body, follows a redraw, room above the hat, ?season=none leaves him bare', { width: 360, height: 640 }, async (page) => {
   for (const season of ['birthday', 'newyear', 'halloween', 'christmas']) { // the hats (the kit measures the room above them: --kit-hat-room-px)
     await hub(page, `${URL_}?season=${season}`);
     await page.locator(`#heroMascot svg[data-kit-costume="${season}"] .mascot-body > .kit-costume-${season}`).waitFor({ state: 'attached' });
@@ -567,8 +591,8 @@ await test('secrets: with reduced motion nothing moves, the line is still said, 
 
 // ---------- the kit: Your data (backup and restore, photos too) ----------
 const photoCount = (page) => page.evaluate((id) => new Promise((ok) => { const r = indexedDB.open(id, 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').count(); q.onsuccess = () => ok(q.result); }; }), STORE);
-for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [false, true]) {
-  await test('Your data sheet fits', { width, height, dark }, async (page) => {
+for (const o of runs) {
+  await test('Your data sheet fits', o, async (page) => {
     await hub(page);
     await page.locator('.kit-more-btn').click();
     await page.locator('.kit-bk-export').waitFor();
@@ -602,7 +626,7 @@ await test('Your data: the example trip and edits, a photo and a stamp: export, 
   assert.deepEqual(file.data.trips, before, 'every journal, item, note and stamp is in the file');
   assert.equal(file.data.lang, 'en');
   assert.ok(!('lastVersion' in file.data) && !('backupAt' in file.data), 'not the device\'s own notes');
-  assert.equal(file.kit, '1.2.0');
+  assert.equal(file.kit, KIT);
   assert.equal(Object.keys(file.extra.photos).length, 1, 'the photo is in the file (the kit\'s collect hook)');
   assert.match(Object.values(file.extra.photos)[0], /^data:image\/jpeg;base64,/);
   assert.ok(!('photos' in file), 'only once');
@@ -684,7 +708,8 @@ await test('Your data and journal files: each opens where the other is chosen', 
   await page.goto(`${URL_}#/passport`); await page.goto(URL_);
   await page.locator('.kit-more-btn').click();
   await page.locator('.kit-bk-import input').setInputFiles({ name: jf.suggestedFilename(), mimeType: 'application/json', buffer: journal });
-  await page.locator('.plan').waitFor(); // a journal file chosen in Your data opens as a journal, as before
+  await page.locator('.plan').waitFor(); // a journal file chosen in Your data opens as a journal (the kit's accept hook)
+  assert.equal(await page.locator('dialog[open]').count(), 0, 'the Your data sheet closed');
   assert.equal((await trips(page)).length, 1);
   await page.goto(URL_);
   await page.locator('#fileInput').setInputFiles({ name: bf.suggestedFilename(), mimeType: 'application/json', buffer: backup });
