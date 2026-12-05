@@ -31,6 +31,8 @@ the flight card with a seal, and the example trip to Morocco.
 | Privacy | The repo holds only the example trip, with invented names, numbers and addresses. Never a real trip. |
 | Not in v1 | SOS contacts and a documents page (passport, insurance numbers) were offered and not chosen. |
 | Publishing | Guille creates the GitHub repo and turns on Pages after review. |
+| Shared kit | 2026-12-05: the shared parts (languages, intro, updates, install, What's new, footer) come from the RV Labs kit; `app.json` says what the app is. Sello wears seasonal costumes (a hat on his knob, sunglasses on his eyes) and has secrets (five taps, the party). |
+| Your data | 2026-12-05: a copy of everything on the phone (every journal with its notes, photos and stamps, and the settings) in one file, from More in the footer, and back. It asks before it replaces anything. |
 
 ## Screens
 - **Hub** (`#/`): Sello and the speech bubble; next up with a countdown and tonight's stay; the shelf of journals; new journal; open a journal file; the example trip when the shelf is empty.
@@ -41,6 +43,7 @@ the flight card with a seal, and the example trip to Morocco.
 - **Share** (`#/share/<id>`) and **a journal that arrived** (`#/import/<code>`).
 - **Passport** (`#/passport`): every stamp, journal by journal.
 - **What's new** (`#/news`) and the **changelog** (`#/changelog`), from the footer.
+- **More** (a sheet from the footer): **Your data**, export a copy to a file and import it back.
 
 ## Data
 
@@ -69,6 +72,15 @@ The trip from `Journal.pack`: no stamps, no photos.
 ### `data/demo.json`: the example trip
 Like a trip, with days counted from today (`"depDay": -1` is yesterday) and texts as `{ es, ca, en }` where they need a translation.
 
+### Your data: `bitacora-YYYY-MM-DD.json` (the kit's backup file, plus the photos)
+```jsonc
+{ "rvlabs": "backup", "app": "bitacora", "kit": "1.0.0", "version": "0.2.0", "date": "2026-12-05T…", "prefix": "bitacora",
+  "data": { "trips": [ … ], "last": "…", "lang": "es", "mute": false, "newsSeen": 2 },   // every bitacora.* key but lastVersion and backupAt
+  "photos": { "<photo id>": "data:image/jpeg;base64,…" } }                                // every photo the journals' notes use
+```
+An import replaces every `bitacora.*` key (but `lastVersion` and `backupAt`) with the file's, and adds the photos. A journal file chosen there
+opens as a journal; a copy chosen in "open a journal file" goes to the same question.
+
 ### `data/lines.json`: the mascot's line pools, keyed by moment
 ```jsonc
 { "hello": { "es": ["…"], "ca": ["…"], "en": ["…"] } }   // same number of lines per language; 12 words at most, no emoji, symbols or digits
@@ -90,16 +102,16 @@ Like a trip, with days counted from today (`"depDay": -1` is yesterday) and text
 | `mute` | `true` or `false` |
 | `newsSeen` | the newest news id the player has seen |
 | `lastVersion` | the version that ran last time (to say "updated") |
+| `backupAt` | when the last copy was saved or restored (Your data) |
 
 IndexedDB, database `bitacora`, store `photos`: one JPEG per photo id. The only data outside `localStorage`, because a photo does not fit there.
 
 ## Shell
-Shared with every RV Labs app: see the [RV Labs conventions](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/CONVENTIONS.md).
+Shared with every RV Labs app, from the RV Labs kit in `kit/`: see the [RV Labs conventions](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/CONVENTIONS.md) and `docs/KIT.md` there.
 
 ## Later
 Ideas, not agreed yet.
 - SOS contacts for a trip (it was in the old app), and a documents page.
-- A backup of every journal in one file.
 - Picking the time zone from the place name, instead of typing the nearest big city.
 - A bundled typewriter font, so Android looks like iPhone.
 - Bringing a booking in from a confirmation email or a boarding pass, instead of typing it.

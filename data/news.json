@@ -1,5 +1,16 @@
 [
   {
+    "id": 3,
+    "version": "0.3.0",
+    "date": "2026-12-05",
+    "emoji": "🎅",
+    "text": {
+      "es": "Sello se viste para cada ocasión: gorro de Papá Noel por Navidad, gorro de fiesta por su cumpleaños… En «Más», al pie de la página, puedes guardar en un archivo una copia de tus cuadernos, notas, fotos y sellos, y recuperarla en otro teléfono. Y Sello esconde algún secreto…",
+      "ca": "En Sello es vesteix per a cada ocasió: barret de Pare Noel per Nadal, barret de festa pel seu aniversari… A «Més», al peu de la pàgina, pots desar en un fitxer una còpia dels quaderns, notes, fotos i segells, i recuperar-la en un altre telèfon. I en Sello amaga algun secret…",
+      "en": "Sello dresses for the occasion: a Santa hat for Christmas, a party hat for his birthday… Under “More”, at the foot of the page, you can save a copy of your journals, notes, photos and stamps to a file, and bring it back on another phone. And Sello is hiding a secret or two…"
+    }
+  },
+  {
     "id": 2,
     "version": "0.2.0",
     "date": "2026-12-05",

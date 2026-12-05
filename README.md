@@ -21,6 +21,7 @@
 - **A stamp for every stop:** stamp a leg or a stay once it starts, and collect them in the passport.
 - **Notes and photos:** a door code, a meeting point, a picture of a ticket.
 - **Share a journal** with a link or a file, with no account and no server. Everything stays on the phones.
+- **A copy of everything in one file:** journals, notes, photos and stamps, to keep or to move to a new phone.
 
 ## Run it locally
 

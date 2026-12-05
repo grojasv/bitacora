@@ -2,6 +2,19 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.3.0] - 2026-12-05
+### Added
+- Your data, under More in the footer: a copy of every journal (plan, notes, photos and stamps) and the settings in one file, and back, on this phone or a new one. It says what the copy holds and asks before it replaces anything. A journal file and a copy each open wherever they are chosen.
+- Seasonal costumes on Sello: a Santa hat in December, a party hat on the app's birthday and on New Year's Day, a rose on Sant Jordi, a witch hat at Halloween, sunglasses in summer.
+- Secrets: a few quick taps on Sello, and a party for those who know the code.
+- A phone check in the tests: every screen in an emulated iPhone and Android phone, by touch, with the safe areas, the installed app, sideways and bigger text (`scripts/test-phone.mjs`), and a short list of what only a real phone can confirm (`docs/PHONE-CHECK.md`).
+
+### Changed
+- The shared parts now come from the RV Labs kit (`kit/`, 1.1.0): languages, the intro, updates, install, What's new, the changelog and the footer. They look and work as before; the footer gains a More link.
+- `app.json` says what the app is; the head tags, the manifest and the README header are checked against it.
+- A new version now also waits while a form has unsaved input, so nothing typed is lost to the reload.
+- Service worker cache `bitacora-0.3.0`.
+
 ## [0.2.0] - 2026-12-05
 ### Added
 - **A recorded voice for Sello** (`kit/speech.js` from the RV Labs kit 1.1.0, vendored in `kit/`): every Spanish line is a recording made
