@@ -2,6 +2,11 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.4.1] - 2026-12-05
+### Changed
+- **Kit 1.3.1** (from 1.3.0), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).
+- Service worker cache `bitacora-0.4.1`.
+
 ## [0.4.0] - 2026-12-05
 ### Added
 - **Kit 1.3.0** (from 1.2.1): Sello's own jingle and the shared sounds (`kit/sound.js`), share cards (`kit/share.js`), and the kit-update workflow (`.github/workflows/kit-update.yml`, the skeleton's): a newer kit is synced, tested and published by itself.
