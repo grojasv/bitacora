@@ -300,6 +300,7 @@ p.stamp-area { font-style: italic; font-size: 0.92rem; }
 .kit-sheet::backdrop { background: rgb(29 21 16 / 50%); }
 .kit-sheet-head h2 { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.08em; font-size: 1rem; }
 .btn.kit-danger { background: var(--ink-0); color: var(--card); }
+.kit-sp-pick { min-width: 0; max-width: 100%; } /* the voice list in More: a long voice name never widens the sheet (bigger text) */
 .foot .kit-more-btn { text-decoration: none; } .foot .kit-more-btn:hover { text-decoration: underline; } /* More reads like the links beside it */
 .install-help { max-width: 34ch; margin-inline: auto; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #d1432f; margin-left: 4px; vertical-align: 2px; }
