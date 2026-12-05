@@ -285,7 +285,8 @@ await test('journal: new, a leg and a stay in order, next up, details, stamp, pa
   await page.locator('.tag').waitFor();
   await addLeg(page, { from: 'Madrid', to: 'Lisboa', dep: when(-3), arr: when(-1), code: 'TP 1013' });
   await page.locator('.ticket').waitFor();
-  await addLeg(page, { from: 'Lisboa', to: 'Porto', dep: when(50), arr: when(53) });
+  // after the stay's first day ends (at most 54 h from now) and before its last day starts (at least 76 h): in order at any hour
+  await addLeg(page, { from: 'Lisboa', to: 'Porto', dep: when(60), arr: when(63) });
   await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 2);
   const order = await page.locator('.plan .tk-main b, .plan .outrow span').allInnerTexts();
   assert.deepEqual(order.map((s) => s.replace(/\s+/g, ' ').replace(/ · .*/, '')), ['Madrid → Lisboa', 'Casa do Sello', 'Lisboa → Porto', 'Check-out from Casa do Sello'], 'the plan is in order of time');
