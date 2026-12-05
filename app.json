@@ -1,0 +1,17 @@
+{
+  "id": "bitacora",
+  "name": "Bitácora",
+  "mascot": "Sello",
+  "short": "Bitácora",
+  "pitch": "A travel journal that keeps your flights, trains and stays on your phone, offline, with a stamp for every stop.",
+  "description": "Bitácora guarda en el teléfono lo importante de tu viaje (vuelos, trenes, alojamientos y sus teléfonos) para consultarlo sin conexión, con Sello y sus sellos.",
+  "langs": ["es", "ca", "en"],
+  "lang": "es",
+  "colors": { "light": "#f3e7cc", "dark": "#1d1510", "theme": "#7a2e1d", "background": "#f3e7cc", "og": "#7a2e1d", "ogInk": "#f6ead0", "icon": "#7a2e1d" },
+  "url": "https://grojasv.github.io/bitacora/",
+  "repo": "https://github.com/grojasv/bitacora",
+  "prefix": "bitacora",
+  "birthday": "12-05",
+  "shelf": { "blurb": "Sello, a rubber stamp, keeps your flights, trains and stays on your phone, offline, and stamps every stop.", "color": "#7a2e1d" },
+  "backup": { "skip": ["lastVersion"] }
+}
