@@ -12,6 +12,11 @@
   "repo": "https://github.com/grojasv/bitacora",
   "prefix": "bitacora",
   "birthday": "12-05",
+  "sound": {
+    "timbre": "soft",
+    "jingle": { "notes": "D4:0.5 D5:0.5 A5:0.75 F#5:0.5 E5:0.5 D5+A5:1.5", "tempo": 140, "wave": "triangle" },
+    "transpose": 2
+  },
   "shelf": { "blurb": "Sello, a rubber stamp, keeps your flights, trains and stays on your phone, offline, and stamps every stop.", "color": "#7a2e1d" },
   "backup": { "skip": ["lastVersion"] },
   "costume": {

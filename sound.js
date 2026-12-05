@@ -1,15 +1,19 @@
-/* Bitácora sounds: soft synthesised effects (Web Audio, no files) and the mascot's voice (kit/speech.js:
- * recorded lines, and the phone's voice for the rest). One mute silences both. The AudioContext is created on the first tap, as browsers require.
- * Sound.play('pop'), Sound.speak(text, lang), Sound.muted, Sound.setMuted(true). */
+/* Bitácora sounds: the kit's sound identity (kit/sound.js: Sello's jingle and the shared palette in a soft timbre, from app.json
+ * "sound"), one sound of the app's own (the stamp's thump on the desk), and the mascot's voice (kit/speech.js: recorded lines, and
+ * the phone's voice for the rest). One mute silences all of it, and the vibration that comes with the kit's sounds.
+ * A calm journal, so moments only: the jingle when Sello is tapped; success when a journal, a leg or a stay is saved and when the
+ * last stamp completes a trip; the thump when a stamp lands. Every other tap is silent. One AudioContext for both, made on the first tap.
+ * Sound.play('jingle'), Sound.speak(text, lang), Sound.muted, Sound.setMuted(true). */
 (function () {
   'use strict';
   const KEY = 'bitacora.mute'; // the app's storage prefix (App.ID), written out: this file loads first
   let muted = false;
   try { muted = localStorage.getItem(KEY) === 'true'; } catch { /* private mode */ }
-  let ctx = null, master = null;
+  const Kit = window.Kit;
 
-  function ac() {
-    if (muted) return null;
+  // The AudioContext, shared with the kit (it creates it through `context` at the first tap, and resumes it there).
+  let ctx = null, master = null;
+  function audio() {
     if (!ctx) {
       const A = window.AudioContext || window.webkitAudioContext;
       if (!A) return null;
@@ -18,13 +22,14 @@
       master.gain.value = 0.6;
       master.connect(ctx.destination);
     }
-    if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
-  // One soft note: f → f2 over d seconds, starting t seconds from now.
+  Kit?.sound?.start({ muted: () => muted, context: () => audio() });
+
+  // The app's own sound: the stamp's thump, a low knock on the desk. Part of Sello's character, so it stays the app's.
   function tone({ f = 440, f2, type = 'sine', t = 0, d = 0.15, g = 0.12 }) {
-    const c = ac(); if (!c) return;
-    const o = c.createOscillator(), a = c.createGain(), s = c.currentTime + t;
+    const c = ctx, s = c.currentTime + 0.01 + t;
+    const o = c.createOscillator(), a = c.createGain();
     o.type = type;
     o.frequency.setValueAtTime(f, s);
     if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + d);
@@ -34,29 +39,31 @@
     o.connect(a); a.connect(master);
     o.start(s); o.stop(s + d + 0.03);
   }
-  const bells = (notes, gap, d = 0.5, g = 0.09) => notes.forEach((f, i) => {
-    tone({ f, t: i * gap, d, g });
-    tone({ f: f * 2, t: i * gap, d: d * 0.6, g: g * 0.3 });
-  });
-
-  const Sfx = {
-    tap() { tone({ f: 520, f2: 640, d: 0.06, g: 0.05 }); },
-    pop() { tone({ f: 260, f2: 520, d: 0.08, g: 0.08 }); },
-    blip() { tone({ f: 700, f2: 900, d: 0.07, g: 0.06, type: 'triangle' }); },
-    page() { tone({ f: 1400, f2: 500, d: 0.09, g: 0.025, type: 'triangle' }); tone({ f: 380, f2: 300, t: 0.05, d: 0.08, g: 0.04 }); }, // a page turns
-    stamp() { tone({ f: 150, f2: 55, d: 0.16, g: 0.3, type: 'triangle' }); tone({ f: 620, f2: 180, d: 0.05, g: 0.06, type: 'square' }); tone({ f: 90, f2: 60, t: 0.09, d: 0.1, g: 0.12 }); }, // a thump on the desk
-    chime() { bells([783.99, 987.77, 1174.66, 1567.98], 0.13, 0.8, 0.09); },
-    tada() { bells([523.25, 659.25, 783.99, 1046.5], 0.09, 0.6, 0.1); },
-    oops() { tone({ f: 330, f2: 220, d: 0.18, g: 0.07, type: 'triangle' }); },
+  const OWN = {
+    stamp() { tone({ f: 150, f2: 55, d: 0.16, g: 0.3, type: 'triangle' }); tone({ f: 620, f2: 180, d: 0.05, g: 0.06, type: 'square' }); tone({ f: 90, f2: 60, t: 0.09, d: 0.1, g: 0.12 }); return 220; },
   };
+  function own(name) {
+    if (muted || !ctx) return 0; // never while muted, nor before the first tap (the kit makes the context there)
+    if (ctx.state === 'suspended') ctx.resume();
+    return OWN[name]();
+  }
+
+  // The kit's modules ask for older names: the secret (five taps) 'tada', the party 'chime'. Backup's 'pop' (a button) and
+  // 'oops' stay silent: a calm journal says what went wrong in words.
+  const ALIAS = { tada: 'success', chime: 'jingle', pop: null, oops: null, error: null };
 
   // The voice is the kit's (kit/speech.js): a recorded clip when the line has one, else the phone's best voice.
-  const Speech = window.Kit?.speech;
+  const Speech = Kit?.speech;
   const talk = (on) => document.body.classList.toggle('talking', on);
   Speech?.start({ id: KEY.slice(0, -'.mute'.length), onStart: () => talk(true), onEnd: () => talk(false) });
+  let pending = 0;
+  // A line waits for a kit sound that is still playing (the jingle), so the voice never talks over it.
   function speak(text, lang) {
     if (muted || !text) return;
-    Speech?.say(text, { lang }).catch(() => talk(false));
+    clearTimeout(pending);
+    const go = () => Speech?.say(text, { lang }).catch(() => talk(false));
+    const wait = Kit?.sound?.left?.() || 0;
+    if (wait) pending = setTimeout(go, wait); else go();
   }
 
   window.Sound = {
@@ -65,8 +72,15 @@
     setMuted(v) {
       muted = !!v;
       try { localStorage.setItem(KEY, JSON.stringify(muted)); } catch { /* private mode */ }
-      if (muted) Speech?.stop();
+      if (muted) { clearTimeout(pending); Speech?.stop(); Kit?.sound?.stop(); }
     },
-    play(name) { try { Sfx[name]?.(); } catch { /* sound is optional */ } },
+    // → how long the sound lasts, in ms (0 when nothing plays)
+    play(name, opts) {
+      try {
+        if (OWN[name]) return own(name);
+        const n = name in ALIAS ? ALIAS[name] : name;
+        return n ? Kit?.sound?.play(n, opts) || 0 : 0;
+      } catch { return 0; }
+    },
   };
 })();

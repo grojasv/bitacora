@@ -1,5 +1,16 @@
 [
   {
+    "id": 5,
+    "version": "0.4.0",
+    "date": "2026-12-05",
+    "emoji": "🎶",
+    "text": {
+      "es": "Sello tiene su propia melodía: tócalo y la oirás, tranquila, como una salida de viaje. Suena también al guardar un cuaderno o un trayecto y al poner el último sello de un viaje; el resto, en silencio. Y en «Compartir» puedes enviar tu viaje como imagen: el nombre, los días, las fechas y los lugares, con Sello. Sin notas ni fotos.",
+      "ca": "En Sello té la seva pròpia melodia: toca'l i la sentiràs, tranquil·la, com una sortida de viatge. També sona en desar un quadern o un trajecte i en posar l'últim segell d'un viatge; la resta, en silenci. I a «Compartir» pots enviar el teu viatge com a imatge: el nom, els dies, les dates i els llocs, amb en Sello. Sense notes ni fotos.",
+      "en": "Sello has his own little tune: tap him to hear it, calm, like setting off on a trip. It also plays when you save a journal or a leg and when you put the last stamp on a trip; everything else is quiet. And under “Share” you can send your trip as an image: its name, days, dates and places, with Sello. No notes or photos."
+    }
+  },
+  {
     "id": 4,
     "version": "0.3.2",
     "date": "2026-12-05",

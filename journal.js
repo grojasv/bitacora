@@ -186,6 +186,30 @@
   }
   // The place a stamp names: where the leg arrives, or the name of the stay.
   const place = (item) => (item.kind === 'leg' ? item.to : item.name);
+  // A trip is complete when it has something in it and every leg and stay is stamped: the last stamp completes it.
+  const complete = (trip) => trip.items.length > 0 && trip.items.every((i) => i.stamped);
+
+  // ---------- a share card: the trip in a few facts ----------
+  // days: from the first day to the last, both counted (0 with no items). places: the route in order, from where the first
+  // leg leaves through every arrival (the same place twice in a row once, its first spelling); with no legs, the stays. legs, stays, stamps: counts.
+  // Only the plan: never a note or a photo.
+  function summary(trip) {
+    const s = span(trip), tl = timeline(trip), places = [];
+    const key = (p) => p.replace(/\s*\([^)]*\)\s*$/, '').toLowerCase(); // 'Fez (FEZ)' and 'fez' are one place
+    const add = (p) => { if (p && (!places.length || key(places[places.length - 1]) !== key(p))) places.push(p); };
+    for (const e of tl) if (e.type === 'leg') { add(e.item.from); add(e.item.to); }
+    if (!places.length) for (const e of tl) if (e.type === 'in') add(e.item.name);
+    const n = (k) => trip.items.filter((i) => i.kind === k).length;
+    return {
+      days: s ? Math.round((at(s.to) - at(s.from)) / 864e5) + 1 : 0, from: s ? s.from : '', to: s ? s.to : '',
+      places, legs: n('leg'), stays: n('stay'), stamps: trip.items.filter((i) => i.stamped).length, complete: complete(trip),
+    };
+  }
+  // A route short enough for a card: every place up to `max`, else the first ones, '…' and the last.
+  function route(places, max = 6) {
+    if (places.length <= max) return places.join(' → ');
+    return [...places.slice(0, max - 2), '…', places[places.length - 1]].join(' → ');
+  }
 
   // ---------- sharing ----------
   // The copy of a trip that travels to someone else: no stamps (they are earned), and no photos unless asked
@@ -245,7 +269,7 @@
     });
   }
 
-  const Journal = { MODES, COVERS, at, dayOf, offset, validZone, depAt, arrAt, inAt, outAt, duration, id, clean, cleanItem, cleanNote, timeline, span, status, next, tonight, current, until, started, stamp, stamps, place, pack, merge, encode, decode, demo };
+  const Journal = { MODES, COVERS, at, dayOf, offset, validZone, depAt, arrAt, inAt, outAt, duration, id, clean, cleanItem, cleanNote, timeline, span, status, next, tonight, current, until, started, stamp, stamps, place, complete, summary, route, pack, merge, encode, decode, demo };
   if (typeof module === 'object' && module.exports) module.exports = Journal;
   else root.Journal = Journal;
 })(typeof self !== 'undefined' ? self : this);

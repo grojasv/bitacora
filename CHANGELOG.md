@@ -2,6 +2,15 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.4.0] - 2026-12-05
+### Added
+- **Kit 1.3.0** (from 1.2.1): Sello's own jingle and the shared sounds (`kit/sound.js`), share cards (`kit/share.js`), and the kit-update workflow (`.github/workflows/kit-update.yml`, the skeleton's): a newer kit is synced, tested and published by itself.
+- Sello's jingle (`app.json` `sound`: soft timbre, triangle wave, palette two semitones up): a low knock like a stamp touching paper, then a calm rising fifth that settles on an open D–A chord, `D4:0.5 D5:0.5 A5:0.75 F#5:0.5 E5:0.5 D5+A5:1.5` at 140 bpm (1.8 s). It plays when Sello is tapped; his line waits for it.
+- Moments only: `success` when a journal, a leg or a stay is saved (a new one or a received one) and when the last stamp completes a trip; the stamp keeps its own thump. Every other tap is silent: the language switch, the mute button, the intro skip, deleting, notes and errors no longer make a sound (the app's tap, pop, page, chime, tada and oops are gone). One mute silences the sounds, the voice and the vibration; nothing sounds before the first tap. One AudioContext for the kit and the thump.
+- Share as an image: the journal's Share page has a third way, a card with Sello cheering (in today's costume), the trip's name, how many days, the dates, the route and the counts (legs, stays, stamps, and "trip complete" when every stop is stamped). Only the plan goes on it, never a note or a photo. `Journal.summary`, `Journal.route` and `Journal.complete` (tested).
+- Tests: the jingle on a tap on Sello (oscillators and a vibration pattern), nothing before the first tap or while muted, ordinary taps silent, success at each save and on the completing stamp; the card's size, colours, Sello, the longest journal in light and dark, Save without `navigator.share`, Share with one PNG; the card's sheet at every screen size.
+- Service worker cache `bitacora-0.4.0`.
+
 ## [0.3.4] - 2026-12-05
 ### Fixed
 - With bigger text, what is typed in a leg's form is no longer cut in its field: two fields side by side (company and number,

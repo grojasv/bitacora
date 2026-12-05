@@ -20,7 +20,7 @@ the flight card with a seal, and the example trip to Morocco.
 | Languages | ES / CA / EN, choice remembered. **ES is the source.** What the traveller writes is never translated. |
 | Mascot | **Sello**, a wooden rubber stamp with a face: round knob, brass band, oxblood rubber pad. Poses: idle, cheer (jumps and leaves its mark), think, oops (an ink blot). Chosen 2026-12-05. |
 | Style | An old journal: aged paper with ruled lines, sepia ink, an oxblood leather cover, a serif for titles and a typewriter face for what is printed on a ticket. Dark is the cover by lamplight. System fonts only. |
-| Sound | Soft synthesised effects (a page, a stamp thump) and Sello's voice: Spanish lines are recorded (Piper), anything else is read by the phone's best voice. On by default; one mute. Routine saves are shown but not spoken. |
+| Sound | Moments only (since 0.4.0, kit 1.3): Sello's jingle when he is tapped (a soft knock, then a calm rising fifth that settles), `success` when a journal, a leg or a stay is saved and when the last stamp completes a trip, and the stamp's own thump. Every other tap is silent. Vibration on Android at the same moments. Sello's voice: Spanish lines are recorded (Piper), anything else is read by the phone's best voice. On by default; one mute. Routine saves are shown but not spoken. |
 | Journals | Several, one per trip. Each has legs, stays and notes. The first page shows the one whose next moment comes first. |
 | Legs | Flight, train, bus, boat, car. From, to and the departure are required. |
 | Stays | Name and check-in day are required; hours are optional. |
@@ -40,7 +40,7 @@ the flight card with a seal, and the example trip to Morocco.
 - **Notes** (`#/trip/<id>/notes`): a new note with an optional photo, then the notes, newest first.
 - **Leg or stay** (`#/item/<trip>/<item>`): every field, the contact buttons, the stamp or the button to stamp, edit, delete (two taps).
 - **Forms** (`#/edit/new`, `#/edit/<trip>`, `#/edit/<trip>/leg`, `#/edit/<trip>/stay`, `#/edit/<trip>/<item>`).
-- **Share** (`#/share/<id>`) and **a journal that arrived** (`#/import/<code>`).
+- **Share** (`#/share/<id>`): a link, a file, or an image (the kit's share card: the trip's name, days, dates, route and counts with Sello; never a note or a photo), and **a journal that arrived** (`#/import/<code>`).
 - **Passport** (`#/passport`): every stamp, journal by journal.
 - **What's new** (`#/news`) and the **changelog** (`#/changelog`), from the footer.
 - **More** (a sheet from the footer): **Your data**, export a copy to a file and import it back.

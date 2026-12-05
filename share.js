@@ -2,6 +2,8 @@
 // - A link: the plan and the text notes travel inside the link itself, after the # (so they are never sent to a
 //   web server). Opening it shows the journal and offers to keep it.
 // - A file (`name.bitacora.json`): everything, the photos too. It is opened from the hub.
+// - An image (kit/share.js): a card to show the trip, not to copy it: its name, dates, route and counts, with Sello.
+//   Never a note or a photo.
 // Someone who already has the journal gets it updated: their stamps and their own notes stay (Journal.merge).
 (() => {
   const { T, t, esc, $, view, routes, acts, homeCards, say, go } = App;
@@ -30,7 +32,21 @@
     importBad: { es: 'Este enlace no contiene un cuaderno, o ha llegado cortado.', ca: 'Aquest enllaç no conté cap quadern, o ha arribat tallat.', en: 'This link holds no journal, or it arrived cut short.' },
     fileBad: { es: 'Ese archivo no es un cuaderno de Bitácora.', ca: 'Aquest fitxer no és un quadern de Bitácora.', en: 'That file is not a Bitácora journal.' },
     noThanks: { es: 'No, gracias', ca: 'No, gràcies', en: 'No, thanks' },
+    byImage: { es: 'Como imagen', ca: 'Com a imatge', en: 'As an image' },
+    byImageHint: { es: 'Un resumen para enseñar el viaje: el nombre, las fechas y los lugares, con Sello. Sin notas ni fotos, y no se puede abrir como cuaderno.', ca: 'Un resum per ensenyar el viatge: el nom, les dates i els llocs, amb en Sello. Sense notes ni fotos, i no es pot obrir com a quadern.', en: 'A summary to show the trip: its name, dates and places, with Sello. No notes or photos, and it cannot be opened as a journal.' },
+    sendImage: { es: 'Compartir como imagen', ca: 'Comparteix com a imatge', en: 'Share as an image' },
+    cardDay: { es: 'día', ca: 'dia', en: 'day' },
+    cardDays: { es: 'días', ca: 'dies', en: 'days' },
+    cardLeg: { es: '1 trayecto', ca: '1 trajecte', en: '1 leg' },
+    cardLegs: { es: '{n} trayectos', ca: '{n} trajectes', en: '{n} legs' },
+    cardStay: { es: '1 alojamiento', ca: '1 allotjament', en: '1 stay' },
+    cardStays: { es: '{n} alojamientos', ca: '{n} allotjaments', en: '{n} stays' },
+    cardStamp: { es: '1 sello', ca: '1 segell', en: '1 stamp' },
+    cardStamps: { es: '{n} sellos', ca: '{n} segells', en: '{n} stamps' },
+    cardDone: { es: 'Viaje completo: todo sellado', ca: 'Viatge complet: tot segellat', en: 'Trip complete: every stop stamped' },
   });
+  // The text that goes with the card: Bitácora is not a game.
+  Kit.strings({ shPlay: { es: 'Hecho con {name}: {url}', ca: 'Fet amb {name}: {url}', en: 'Made with {name}: {url}' } });
 
   // ---------- sending ----------
   let link = '';
@@ -53,7 +69,11 @@
           <h2>${ico('file', 22)}${esc(t('byFile'))}</h2><p>${esc(t('byFileHint'))}</p>
           <div class="row"><button type="button" class="btn small" id="sendFile" data-act="sendFile" data-id="${trip.id}">${ico('share', 18)}${esc(t('sendFile'))}</button></div>
         </section>
-        <p class="muted small center">${esc(t('shareAgain'))}</p>`;
+        <p class="muted small center">${esc(t('shareAgain'))}</p>
+        ${trip.items.length ? `<section class="card share-card">
+          <h2>${ico('stamp', 22)}${esc(t('byImage'))}</h2><p>${esc(t('byImageHint'))}</p>
+          <div class="row"><button type="button" class="btn small" id="sendImage" data-act="sendImage" data-id="${trip.id}">${ico('share', 18)}${esc(t('sendImage'))}</button></div>
+        </section>` : ''}`;
       Journal.encode(trip).then((code) => {
         if (!$('shareLink')) return;
         link = `${location.origin}${location.pathname}#/import/${code}`;
@@ -94,6 +114,24 @@
     App.busy(false);
   };
 
+  // The share card of a journal (kit/share.js): its name, how many days, the dates, the route and the counts, with Sello cheering.
+  // Only the plan goes on it, never a note or a photo. The traveller's words are never translated.
+  const many = (n, one, other) => t(n === 1 ? one : other, { n });
+  function card(trip) {
+    const s = Journal.summary(trip);
+    const counts = [s.legs && many(s.legs, 'cardLeg', 'cardLegs'), s.stays && many(s.stays, 'cardStay', 'cardStays'), s.stamps && many(s.stamps, 'cardStamp', 'cardStamps')].filter(Boolean).join(' · ');
+    return {
+      title: trip.name, value: `${s.days}`, label: t(s.days === 1 ? 'cardDay' : 'cardDays'), pose: 'cheer',
+      lines: [App.range(trip), Journal.route(s.places), counts, s.complete ? t('cardDone') : ''].filter(Boolean),
+      file: `${slug(trip.name)}-bitacora.png`,
+    };
+  }
+  App.shareCard = card;
+  acts.sendImage = (el) => {
+    const trip = App.trips.get(el.dataset.id);
+    if (trip?.items.length) Kit.share.open(card(trip));
+  };
+
   // ---------- receiving ----------
   // Keeps a journal that arrived, on top of an older copy when there is one. Returns the saved journal, or null.
   function keep(incoming) {
@@ -129,7 +167,7 @@
     const trip = arrived && keep(arrived);
     if (!trip) return;
     arrived = null;
-    window.Sound?.play('tada');
+    window.Sound?.play('success'); // a journal saved; Sello's line waits for it
     // The long link leaves the address bar and the history: the journal is on the phone now.
     history.replaceState(null, '', `#/trip/${trip.id}`);
     App.route();
@@ -148,9 +186,8 @@
       if (!incoming) throw new Error('not a journal');
       await App.photos.unpack(box.photos);
       const trip = keep(incoming);
-      if (trip) { window.Sound?.play('tada'); go(`#/trip/${trip.id}`); say('imported', null, { pose: 'cheer' }); }
+      if (trip) { window.Sound?.play('success'); go(`#/trip/${trip.id}`); say('imported', null, { pose: 'cheer' }); }
     } catch {
-      window.Sound?.play('oops');
       App.toast(t('fileBad'), { pose: 'oops' });
     }
     App.busy(false);

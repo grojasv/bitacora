@@ -3,7 +3,6 @@
 // prefers-reduced-motion (style.css also switches every animation off).
 (() => {
   const { t, esc, T, calm } = App;
-  const play = (n) => window.Sound?.play(n);
 
   Object.assign(T, {
     skip: { es: 'Toca para entrar', ca: 'Toca per entrar', en: 'Tap to enter' },
@@ -24,7 +23,6 @@
         <p class="intro-skip">${esc(t('skip'))}</p>
       </div>
       ${[[6, 8, -14, 92], [68, 5, 10, 124], [2, 60, 8, 112], [70, 68, -8, 98], [36, 84, 4, 72]].map(([x, y, r, w], i) => `<i class="intro-mark" style="--x:${x}%;--y:${y}%;--r:${r}deg;--s:${w}px;--d:${(0.2 + i * 0.14).toFixed(2)}s"></i>`).join('')}`,
-      onSkip: () => play('pop'),
     });
   }
 

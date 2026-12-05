@@ -248,6 +248,32 @@ await test('stamp svg: the same id gives the same stamp, text is escaped, ids on
 });
 
 // ---------- the mascot ----------
+await test('complete: a trip with something in it and every stop stamped; the last stamp completes it', () => {
+  assert.equal(J.complete(trip([])), false, 'an empty journal is never complete');
+  let t = T;
+  for (const id of ['s1', 'l1']) { t = J.stamp(t, id, at('2026-09-07T12:00')).trip; assert.equal(J.complete(t), false); }
+  t = J.stamp(t, 'l2', at('2026-09-07T12:00')).trip;
+  assert.equal(J.complete(t), true);
+});
+await test('summary: days counted both ends, the route in order without repeats, counts; never a note or a photo', () => {
+  const s = J.summary(T);
+  assert.deepEqual(s, { days: 4, from: '2026-09-03', to: '2026-09-06', places: ['PMI', 'RAK', 'Marrakech', 'Fez'], legs: 2, stays: 1, stamps: 0, complete: false });
+  const round = trip([leg('a', '2026-09-03T09:40', '', { from: 'Palma', to: 'Fez' }), leg('b', '2026-09-05T09:40', '', { from: 'fez', to: 'Palma' })], { notes: [{ id: 'n', text: 'secret door code', photo: 'p1' }] });
+  assert.deepEqual(J.summary(round).places, ['Palma', 'Fez', 'Palma'], 'the same place twice in a row once, any case');
+  const codes = trip([leg('a', '2026-09-03T09:40', '', { from: 'Palma (PMI)', to: 'Fez (FEZ)' }), leg('b', '2026-09-04T09:40', '', { from: 'Fez', to: 'Rabat' })]);
+  assert.deepEqual(J.summary(codes).places, ['Palma (PMI)', 'Fez (FEZ)', 'Rabat'], 'an airport code does not make it another place');
+  assert.ok(!JSON.stringify(J.summary(round)).includes('secret'), 'notes never reach the card');
+  assert.deepEqual(J.summary(trip([stay('s', '2026-09-03', '2026-09-03')])), { days: 1, from: '2026-09-03', to: '2026-09-03', places: ['Riad'], legs: 0, stays: 1, stamps: 0, complete: false }, 'no legs: the stays, one day');
+  assert.equal(J.summary(trip([])).days, 0);
+  const night = trip([leg('o', '2026-12-31T22:00', '2027-01-01T06:00')]);
+  assert.equal(J.summary(night).days, 2, 'an overnight leg ends on the next day');
+});
+await test('route: every place when they are few, else the first ones, an ellipsis and the last', () => {
+  assert.equal(J.route(['A', 'B', 'C']), 'A → B → C');
+  assert.equal(J.route([]), '');
+  assert.equal(J.route(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']), 'A → B → C → D → … → H');
+});
+
 await test('mascot: every pose draws, with the parts the app animates, and no text or external assets', () => {
   for (const pose of Mascot.POSES) {
     const svg = Mascot.svg(pose);

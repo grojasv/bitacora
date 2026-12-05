@@ -106,7 +106,7 @@
     if (!form) return;
     e.preventDefault();
     const text = form.elements.text.value.trim(), file = form.elements.photo.files[0];
-    if (!text && !file) { window.Sound?.play('oops'); App.toast(t('errNote'), { pose: 'oops' }); return; }
+    if (!text && !file) { App.toast(t('errNote'), { pose: 'oops' }); return; }
     App.busy(true); // an update must not cut a photo that is being saved
     $('noteSave').disabled = true;
     let photo = '';
@@ -115,12 +115,10 @@
       const trip = App.trips.get(form.dataset.trip);
       const note = Journal.cleanNote({ id: Journal.id(), text, photo, day: Journal.dayOf(Date.now()) });
       if (trip && note && App.trips.put({ ...trip, notes: [...trip.notes, note] })) {
-        window.Sound?.play('page');
         App.route();
         say('note', null, { quiet: true, pose: 'idle' });
       } else if (photo) photos.del([photo]);
     } catch {
-      window.Sound?.play('oops');
       App.toast(t('errPhoto'), { pose: 'oops' });
       if ($('noteSave')) $('noteSave').disabled = false;
     }
@@ -131,7 +129,6 @@
     const trip = App.trips.get(el.dataset.trip), note = trip?.notes.find((n) => n.id === el.dataset.id);
     if (!note || !App.trips.put({ ...trip, notes: trip.notes.filter((n) => n.id !== note.id) })) return;
     if (note.photo) photos.del([note.photo]);
-    window.Sound?.play('page');
     App.route();
   };
   // A tap on a photo shows it as large as the screen allows; another tap puts it back.

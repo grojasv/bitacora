@@ -180,7 +180,12 @@ for (const o of runs) {
     await fits(page, [...SHELL, '.note-form', '#photoPick', '#noteSave', '.scrap', '.scrap p', '.polaroid', '.polaroid p', '.shot'], 'notes');
     await page.locator('.dividers a').nth(2).click();
     await page.waitForFunction(() => document.getElementById('shareLink')?.value.includes('#/import/'));
-    await fits(page, [...SHELL, '.lead', '.share-card', '.share-card h2', '#shareLink', '#sendLink', '#copyLink', '#sendFile'], 'sharing');
+    await fits(page, [...SHELL, '.lead', '.share-card', '.share-card h2', '#shareLink', '#sendLink', '#copyLink', '#sendFile', '#sendImage'], 'sharing');
+    await page.locator('#sendImage').click(); // the share card's preview sheet (kit/share.js)
+    await page.locator('.kit-sh-img').waitFor();
+    await fits(page, ['.kit-share', '.kit-sheet-head h2', '.kit-sh-hint', '.kit-sh-img', '.kit-sh-save'], 'the share card sheet');
+    await page.locator('.kit-sheet-x').click();
+    await page.locator('dialog.kit-sheet').waitFor({ state: 'detached' });
     const link = await page.locator('#shareLink').inputValue();
     await page.goto(link);
     await page.locator('#keepBtn').waitFor();
@@ -715,6 +720,199 @@ await test('Your data and journal files: each opens where the other is chosen', 
   await page.locator('#fileInput').setInputFiles({ name: bf.suggestedFilename(), mimeType: 'application/json', buffer: backup });
   await page.locator('.kit-bk-confirm').waitFor(); // a copy chosen on the first page asks before it replaces anything
   await page.locator('.kit-bk-no').click();
+});
+
+// ---------- kit 1.3: Sello's jingle and the moments that sound (kit/sound.js through sound.js) ----------
+// Counts what Web Audio is asked to make and what the phone is asked to vibrate (Linux Chrome has no vibration: a stub records it).
+const audioProbe = () => {
+  window.__osc = 0; window.__vib = [];
+  const A = window.AudioContext;
+  if (A) { const make = A.prototype.createOscillator; A.prototype.createOscillator = function () { window.__osc++; return make.call(this); }; }
+  Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value(p) { window.__vib.push(p); return true; } });
+};
+const probe = (page) => page.evaluate(() => ({ osc: window.__osc, vib: window.__vib.length, last: window.__vib[window.__vib.length - 1] || null }));
+// Which kit sounds the app asked for, and whether they played (ms > 0).
+const recordKit = (page) => page.evaluate(() => {
+  window.__kit = [];
+  const play = Kit.sound.play;
+  Kit.sound.play = (n, o) => { const ms = play(n, o); window.__kit.push(`${n}${ms > 0 ? '' : ' (silent)'}`); return ms; };
+});
+const kitPlayed = (page) => page.evaluate(() => window.__kit.slice());
+// Sello has finished: no kit sound and no line for a whole second (a line starts a moment after the sound it waits for).
+const quiet = async (page) => page.evaluate(() => { window.__quietSince = 0; }).then(() => page.waitForFunction(() => {
+  if (Kit.speech?.talking || Kit.sound.left() || document.body.classList.contains('talking')) { window.__quietSince = 0; return false; }
+  window.__quietSince = window.__quietSince || Date.now();
+  return Date.now() - window.__quietSince > 1000;
+}, null, { timeout: 20000, polling: 100 }));
+await test('sound: nothing before the first tap; a tap on Sello plays his jingle and vibrates with it; ordinary taps stay silent', { setup: { mute: false } }, async (page) => {
+  await page.addInitScript(audioProbe);
+  await hub(page);
+  assert.equal(await page.evaluate(() => Sound.play('success')), 0, 'no sound before a gesture');
+  assert.deepEqual(await probe(page), { osc: 0, vib: 0, last: null });
+  await page.locator('#heroMascot').click();
+  await page.waitForFunction(() => window.__osc > 0, null, { timeout: 2000 });
+  const after = await probe(page);
+  assert.ok(after.osc >= 7, `the jingle scheduled its notes (${after.osc} oscillators)`);
+  assert.ok(Array.isArray(after.last) && after.last.length >= 5 && after.last.every((x) => x > 0), `vibrated with a pattern (${JSON.stringify(after.last)})`);
+  assert.ok(await page.evaluate(() => Kit.sound.unlocked && Kit.sound.context.state === 'running'), 'the tap started the AudioContext');
+  assert.ok(await page.evaluate(() => Kit.sound.left()) > 1000, 'his line waits for the jingle');
+  await quiet(page);
+  const before = await probe(page);
+  await page.locator('.langs [data-lang=en]').click();
+  await page.locator('.langs [data-lang=es]').click();
+  await page.locator('#muteBtn').click(); // off…
+  await page.locator('#muteBtn').click(); // …and on again: a toggle makes no sound
+  await page.locator('[data-act=demo]').click();
+  await page.locator('.plan').waitFor();
+  await quiet(page);
+  await page.locator('.dividers a').nth(1).click();
+  await page.locator('.dividers a').nth(2).click();
+  await page.locator('.nav a').first().click();
+  await page.locator('.hero').waitFor();
+  assert.deepEqual(await probe(page), before, 'languages, mute, the example trip, the dividers and the nav make no sound');
+});
+await test('sound: success when a journal, a leg or a stay is saved and when the last stamp completes the trip; a stamp keeps its thump', { setup: { mute: false } }, async (page) => {
+  await page.addInitScript(audioProbe);
+  await hub(page);
+  await recordKit(page);
+  await newTrip(page, 'Lisboa');
+  assert.deepEqual(await kitPlayed(page), ['success'], 'a journal saved');
+  await quiet(page);
+  await addLeg(page, { from: 'Palma', to: 'Lisboa', dep: when(-3), arr: when(-2), depZone: '', arrZone: '' });
+  await page.locator('.ticket').waitFor();
+  assert.deepEqual(await kitPlayed(page), ['success', 'success'], 'a leg saved');
+  await quiet(page);
+  await page.locator('#addStay').click();
+  await page.locator('input[name=name]').fill('Casa do Sello');
+  await page.locator('input[name=inDay]').fill(when(0).slice(0, 10));
+  await page.locator('input[name=zone]').fill('');
+  await page.locator('form[data-form=stay] button[type=submit]').click();
+  await page.locator('.tag').waitFor();
+  assert.deepEqual(await kitPlayed(page), ['success', 'success', 'success'], 'a stay saved');
+  await quiet(page);
+  await page.locator('.ticket').click();
+  const o = (await probe(page)).osc;
+  await page.locator('#stampBtn').click();
+  await page.locator('#stamp').waitFor();
+  await page.waitForTimeout(500);
+  assert.ok((await probe(page)).osc >= o + 3, 'the stamp\'s own thump');
+  assert.equal((await kitPlayed(page)).length, 3, 'a stamp that does not complete the trip: no kit sound');
+  await quiet(page);
+  await page.locator('.back').click();
+  await page.locator('.tag').click();
+  await page.locator('#stampBtn').click();
+  await page.locator('#stamp').waitFor();
+  await page.waitForFunction(() => window.__kit.length === 4, null, { timeout: 2000 });
+  assert.equal((await kitPlayed(page))[3], 'success', 'the last stamp completes the trip: success, after the thump');
+});
+await test('sound: muted means silent and still, Sello and every moment', {}, async (page) => {
+  await page.addInitScript(audioProbe);
+  await hub(page);
+  await page.locator('#heroMascot').click();
+  await newTrip(page, 'Lisboa');
+  assert.equal(await page.evaluate(() => Sound.play('jingle')), 0);
+  assert.deepEqual(await probe(page), { osc: 0, vib: 0, last: null }, 'muted: no sound, no vibration');
+});
+
+// ---------- kit 1.3: a journal's share card (kit/share.js through share.js) ----------
+// The card of a stored journal, read back from its PNG: size, colours, whether Sello's box holds a drawing, and every line inside.
+const readCard = (page, id, more = {}) => page.evaluate(async ([tripId, extra]) => {
+  const c = await Kit.share.card({ ...App.shareCard(App.trips.get(tripId)), ...extra });
+  const head = new Uint8Array(await c.blob.slice(0, 8).arrayBuffer());
+  const bmp = await createImageBitmap(c.blob);
+  const cv = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height });
+  const g = cv.getContext('2d'); g.drawImage(bmp, 0, 0);
+  const px = (x, y) => Array.from(g.getImageData(x, y, 1, 1).data.slice(0, 3)).join();
+  const colours = new Set();
+  for (let y = 5; y < bmp.height; y += 37) for (let x = 5; x < bmp.width; x += 37) colours.add(px(x, y));
+  let inked = 0, total = 0;
+  const m = c.layout.mascot;
+  if (m) { const bg = px(3, Math.round(m.y + m.h / 2)); for (let y = m.y; y < m.y + m.h; y += 9) for (let x = m.x; x < m.x + m.w; x += 9) { total++; if (px(x, y) !== bg) inked++; } }
+  const gm = c.canvas.getContext('2d'), out = [];
+  for (const b of c.layout.blocks) for (const l of b.lines) {
+    gm.font = `${b.weight} ${b.size.toFixed(1)}px ${getComputedStyle(document.body).fontFamily}`;
+    const w = gm.measureText(l.text).width;
+    if (w > c.layout.inner + 1 || l.y + b.size / 2 > c.layout.band.y) out.push(`${b.kind} «${l.text}» ${Math.round(w)} > ${c.layout.inner}`);
+  }
+  return { png: Array.from(head).join() === '137,80,78,71,13,10,26,10', w: bmp.width, h: bmp.height, colours: colours.size, mascot: m ? inked / total : 0,
+    cut: out, fits: c.layout.fits, text: c.text, name: c.name, lines: c.layout.blocks.flatMap((b) => b.lines.map((l) => l.text)) };
+}, [id, more]);
+await test('share card: a journal\'s card is a PNG of 1080 × 1350 with Sello, its name, days, dates and route, and no note', {}, async (page) => {
+  await demo(page);
+  const id = await page.evaluate(() => App.trips.list()[0].id);
+  const r = await readCard(page, id);
+  assert.ok(r.png, 'a PNG');
+  assert.deepEqual([r.w, r.h], [1080, 1350]);
+  assert.ok(r.colours >= 6, `not blank (${r.colours} colours)`);
+  assert.ok(r.mascot > 0.15, `Sello is drawn (${Math.round(r.mascot * 100)} % of his box)`);
+  assert.deepEqual(r.cut, [], 'nothing cut');
+  const all = r.lines.join(' ');
+  for (const bit of ['Marruecos en tren', 'días', 'Palma (PMI) → Marrakech (RAK)', 'trayectos', 'alojamiento']) assert.ok(all.includes(bit), `«${bit}» is on the card: ${all}`);
+  assert.ok(!/equipaje|puerta azul/.test(r.text + all), 'no note goes on the card');
+  assert.match(r.text, /^Marruecos en tren: \d+ días\n/);
+  assert.match(r.text, /\nHecho con Bitácora: https:\/\/grojasv\.github\.io\/bitacora\/$/, 'the text with the address, not a game\'s words');
+  assert.equal(r.name, 'marruecos-en-tren-bitacora.png');
+});
+// The longest realistic journal: the longest name the form takes, eight legs with the longest places, every stop stamped.
+const longPlace = (n) => `Aeropuerto Internacional Adolfo Suárez Madrid-Barajas, Terminal ${n} (MAD)`.slice(0, 80);
+const LONG_TRIP = {
+  id: 'long', name: 'Vuelta al mundo por los cinco continentes con la familia ent', cover: 3, notes: [],
+  items: Array.from({ length: 8 }, (_, i) => ({ id: `l${i}`, kind: 'leg', mode: 'train', from: longPlace(i), to: longPlace(i + 1), dep: `2026-${String(i + 1).padStart(2, '0')}-03T09:40`, depZone: '', arr: '', arrZone: '', stamped: '2026-12-01' }))
+    .concat([{ id: 's1', kind: 'stay', name: 'Hotel', in: '2026-12-30', out: '2026-12-31', zone: '', stamped: '2026-12-30' }]),
+};
+for (const dark of [false, true]) await test('share card: the longest journal still fits (it wraps and shrinks, never cut), light and dark', { dark, setup: { trips: [LONG_TRIP] } }, async (page) => {
+  await hub(page);
+  const r = await readCard(page, 'long');
+  assert.ok(r.fits, 'it fits');
+  assert.deepEqual(r.cut, []);
+  const all = r.lines.join(' ').replace(/\s+/g, '');
+  for (const bit of [LONG_TRIP.name, '363', '8trayectos·1alojamiento·9sellos', 'Viajecompleto:todosellado', '…']) assert.ok(all.includes(bit.replace(/\s+/g, '')), `«${bit}» is on the card`);
+  assert.ok(r.mascot > 0.1, 'Sello is still there');
+});
+await test('share card: with no navigator.share (GitHub\'s Linux Chrome) Save downloads the image and copies the text', {}, async (page) => {
+  await page.addInitScript(() => {
+    delete Navigator.prototype.share; delete Navigator.prototype.canShare;
+    window.__copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { window.__copied.push(s); } } });
+  });
+  await hub(page);
+  await page.locator('.langs [data-lang=en]').click();
+  await page.locator('[data-act=demo]').click();
+  await page.locator('.plan').waitFor();
+  await page.locator('.dividers a').nth(2).click();
+  await page.locator('#sendImage').click();
+  await page.locator('.kit-sh-img').waitFor();
+  assert.equal(await page.locator('.kit-sh-share').count(), 0, 'no Share button where the browser cannot share');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.kit-sh-save').click()]);
+  assert.equal(dl.suggestedFilename(), 'morocco-by-train-bitacora.png');
+  const buf = readFileSync(await dl.path());
+  assert.deepEqual([buf.readUInt32BE(16), buf.readUInt32BE(20)], [1080, 1350], 'the downloaded PNG');
+  await page.locator('.kit-sh-msg:not([hidden])').waitFor();
+  assert.match(await page.locator('.kit-sh-msg').innerText(), /Image saved and text copied/);
+  const copied = await page.evaluate(() => window.__copied);
+  assert.equal(copied.length, 1);
+  assert.match(copied[0], /^Morocco by train: \d+ days\n.+\nPalma \(PMI\) → Marrakesh \(RAK\) → Fez → Palma \(PMI\)\n3 legs · 2 stays\nMade with Bitácora: https:\/\/grojasv\.github\.io\/bitacora\/$/);
+});
+await test('share card: where the phone can share files, Share sends one PNG; a blank journal offers no card', {}, async (page) => {
+  await page.addInitScript(() => {
+    window.__shared = [];
+    Object.defineProperty(Navigator.prototype, 'canShare', { configurable: true, value: (d) => !!(d && d.files && d.files.length) });
+    Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: async (d) => { window.__shared.push({ files: (d.files || []).map((f) => [f.name, f.type, f.size]), text: d.text }); } });
+  });
+  await demo(page);
+  await page.locator('.dividers a').nth(2).click();
+  await page.locator('#sendImage').click();
+  await page.locator('.kit-sh-share:not([disabled])').click();
+  await page.waitForFunction(() => window.__shared.length === 1, null, { timeout: 3000 });
+  const [s] = await page.evaluate(() => window.__shared);
+  assert.equal(s.files.length, 1);
+  assert.deepEqual(s.files[0].slice(0, 2), ['marruecos-en-tren-bitacora.png', 'image/png']);
+  assert.ok(s.files[0][2] > 20000, 'a real image');
+  await page.goto(URL_);
+  await newTrip(page, 'En blanco');
+  await page.locator('.dividers a').nth(2).click();
+  await page.locator('#sendFile').waitFor();
+  assert.equal(await page.locator('#sendImage').count(), 0, 'nothing to show yet');
 });
 
 // ---------- updates and offline (a real service worker) ----------

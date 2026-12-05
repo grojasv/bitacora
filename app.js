@@ -9,7 +9,7 @@
 //   App.need('file', fallback)                a data/file.json to load before the first render
 //   Object.assign(App.T, { key: { es, ca, en } })  strings
 window.App = (() => {
-  const VERSION = '0.3.4'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.4.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'bitacora'; // the repo name: intro key, cache name, URL
   const STORE = 'bitacora'; // the storage prefix: the repo name too, unless an older app keeps its own
@@ -104,13 +104,12 @@ window.App = (() => {
 
   acts.mascot = (el) => {
     el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle');
-    window.Sound?.play('pop');
+    window.Sound?.play('jingle'); // Sello's own jingle (app.json "sound"); his line waits for it to end
     say('poke');
   };
   acts.mute = () => {
     window.Sound?.setMuted(!window.Sound.muted);
-    renderMute();
-    window.Sound?.play('chime');
+    renderMute(); // a toggle: silent, like every ordinary tap
   };
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
@@ -150,7 +149,6 @@ window.App = (() => {
   }
   const langs = document.querySelector('.langs');
   L.switcher(langs);
-  langs.addEventListener('click', (e) => { if (e.target.closest('[data-lang]')) window.Sound?.play('tap'); });
   L.onChange(() => { renderMute(); route(); }); // the footer redraws itself (the kit watches <html lang>)
   window.addEventListener('hashchange', route);
 

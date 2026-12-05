@@ -222,7 +222,6 @@
   acts.demo = () => {
     const trip = Journal.demo(data.demo, Date.now(), (o) => (typeof o === 'string' ? o : t(o)));
     if (!trip || !trips.put(trip)) return;
-    window.Sound?.play('page');
     go(`#/trip/${trip.id}`);
     say('demo', null, { pose: 'cheer' });
   };
@@ -241,6 +240,7 @@
         ${tab('share', `#/share/${trip.id}`, t('share'))}</nav>`;
   }
   App.cover = cover;
+  App.range = range;
   const done = (item) => (item.stamped ? `<span class="done" title="${esc(t('stamped'))}">${ico('stamp', 18)}</span>` : '');
   function entryRow(trip, e) {
     const { item } = e, href = itemHref(trip, item);
@@ -331,8 +331,11 @@
     if (!fresh || !trips.put(trip)) return;
     App.busy(true); // an update waits until the ink is dry
     renderItem(`${trip.id}/${open.item.id}`, true);
-    window.Sound?.play('stamp');
-    say('stamp', { place: Journal.place(open.item) }, { pose: 'cheer' });
+    window.Sound?.play('stamp'); // the app's own thump
+    const line = () => say('stamp', { place: Journal.place(open.item) }, { pose: 'cheer' });
+    // The last stamp completes the trip: after the thump, success, and then Sello's line (it waits for the sound).
+    if (Journal.complete(trip)) setTimeout(() => { window.Sound?.play('success'); line(); }, 220);
+    else line();
     setTimeout(() => App.fx?.burst($('stamp')), 260); // when the stamp lands
     setTimeout(() => App.busy(false), 1200);
   };
@@ -351,12 +354,11 @@
   acts.delItem = (el) => {
     if (!open || !sure(el)) return;
     const trip = trips.get(open.trip.id);
-    if (trip && trips.put({ ...trip, items: trip.items.filter((i) => i.id !== open.item.id) })) { window.Sound?.play('page'); go(`#/trip/${trip.id}`); }
+    if (trip && trips.put({ ...trip, items: trip.items.filter((i) => i.id !== open.item.id) })) { go(`#/trip/${trip.id}`); }
   };
   acts.delTrip = (el) => {
     if (!sure(el)) return;
     trips.del(el.dataset.id);
-    window.Sound?.play('page');
     go('#/');
   };
 
@@ -427,6 +429,7 @@
       const trip = Journal.clean({ ...(old || { id: Journal.id(), items: [], notes: [] }), name: f.name, cover: +f.cover });
       if (!trip) return 'errForm';
       if (!trips.put(trip)) return '';
+      window.Sound?.play('success'); // a journal saved; Sello's line waits for it
       go(`#/trip/${trip.id}`);
       if (!old) say('tripNew', null, { pose: 'cheer' });
       return '';
@@ -449,6 +452,7 @@
     const item = Journal.cleanItem({ ...raw, id: old?.id || Journal.id(), stamped: old?.stamped });
     if (!trip || !item) return 'errForm';
     if (!trips.put({ ...trip, items: old ? trip.items.map((i) => (i.id === old.id ? item : i)) : [...trip.items, item] })) return '';
+    window.Sound?.play('success'); // a leg or a stay saved
     go(old ? itemHref(trip, item) : `#/trip/${trip.id}`);
     say('saved', null, { quiet: true, pose: 'idle' });
     return '';
@@ -458,6 +462,6 @@
     if (!save) return;
     e.preventDefault();
     const error = save(Object.fromEntries(new FormData(form)), form);
-    if (error) { window.Sound?.play('oops'); App.toast(t(error), { pose: 'oops' }); } else window.Sound?.play('page');
+    if (error) App.toast(t(error), { pose: 'oops' }); // said in words, without a sound: a calm journal
   });
 })();
