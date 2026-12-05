@@ -1,4 +1,5 @@
-// Bitácora: the core (storage, languages, data, router, mascot lines, shell) and the hub.
+// Bitácora: the core (storage, languages, data, router, mascot lines) and the hub, on the RV Labs kit (kit/, docs/KIT.md in
+// rvlabs-skeleton): the kit does the shared parts (languages, footer, install, What's new, updates, backup, costumes, secrets).
 // The journals themselves are in trips.js, notes.js, share.js and passport.js; their rules in journal.js.
 // No build step. Feature screens live in their own files and register themselves on window.App:
 //   App.routes[name] = { render(arg), tab }   a screen at #/name or #/name/arg
@@ -9,11 +10,13 @@
 //   Object.assign(App.T, { key: { es, ca, en } })  strings
 window.App = (() => {
   const VERSION = '0.2.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'bitacora'; // the repo name: intro key, cache name, URL
   const STORE = 'bitacora'; // the storage prefix: the repo name too, unless an older app keeps its own
   const NAME = 'Bitácora';
   const LANGS = ['es', 'ca', 'en'];
-  const LOCALE = { es: 'es-ES', ca: 'ca-ES', en: 'en-GB' };
+  const LOCALE = Object.fromEntries(LANGS.map((l) => [l, Kit.locale(l)])); // es-ES, ca-ES, en-GB
+  Kit.config({ id: ID, name: NAME, version: VERSION, prefix: STORE });
 
   const T = {
     tabHome: { es: 'Inicio', ca: 'Inici', en: 'Home' },
@@ -31,29 +34,17 @@ window.App = (() => {
     updated: { es: '¡Nueva versión {v}! Mira las novedades.', ca: 'Versió nova {v}! Mira les novetats.', en: 'New version {v}! Have a look at what’s new.' },
   };
 
-  // ---------- storage: every key under one prefix, the repo name ----------
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem(`${STORE}.${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    // false when the phone refused (private mode, or no room left): a journal must say so, not lose a page quietly
-    set(k, v) { try { localStorage.setItem(`${STORE}.${k}`, JSON.stringify(v)); return true; } catch { return false; } },
-    del(k) { try { localStorage.removeItem(`${STORE}.${k}`); } catch { /* private mode */ } },
-  };
-
-  // ---------- language ----------
-  const guess = (navigator.language || '').slice(0, 2);
-  let lang = LANGS.includes(store.get('lang')) ? store.get('lang') : LANGS.includes(guess) ? guess : 'es';
-  // {x} placeholders are filled from vars.
-  const fill = (s, vars) => { if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, v); return s; };
-  // t('key') reads T; t({ es, ca, en }) reads the object.
-  function t(o, vars) {
-    const src = typeof o === 'string' ? T[o] : o;
-    return fill((src && (src[lang] ?? src.es)) || (typeof o === 'string' ? o : ''), vars);
-  }
-  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // ---------- storage and languages (the kit: one prefix; the saved choice, else the phone's language) ----------
+  // store.set is false when the phone refused (private mode, or no room left): a journal must say so, not lose a page quietly.
+  const store = Kit.store(STORE);
+  const L = Kit.i18n({ langs: LANGS, store, strings: T });
+  const t = L.t; // t('key') reads T; t({ es, ca, en }) reads the object; {x} placeholders are filled from vars
+  const fill = Kit.fill;
+  const esc = Kit.esc;
   const $ = (id) => document.getElementById(id);
   const view = $('view'), foot = $('foot'), nav = $('nav'), toastEl = $('toast');
-  const dateFmt = (iso) => new Intl.DateTimeFormat(LOCALE[lang], { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${iso}T12:00`));
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dateFmt = (iso) => new Intl.DateTimeFormat(LOCALE[L.lang], { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${iso}T12:00`));
+  const calm = Kit.calm;
 
   // ---------- data: data/<name>.json, loaded once before the first render ----------
   const data = {};
@@ -65,7 +56,7 @@ window.App = (() => {
   const lastLine = {};
   // A random line from data/lines.json, never the same one twice in a row. Falls back to T[key].
   function line(key, vars) {
-    const pool = data.lines?.[key]?.[lang] || data.lines?.[key]?.es;
+    const pool = data.lines?.[key]?.[L.lang] || data.lines?.[key]?.es;
     if (!pool?.length) return t(key, vars);
     let i = Math.floor(Math.random() * pool.length);
     if (pool.length > 1 && i === lastLine[key]) i = (i + 1) % pool.length;
@@ -88,7 +79,7 @@ window.App = (() => {
       bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
       if (pose && $('heroMascot')) $('heroMascot').innerHTML = mascot(pose);
     } else toast(text, { pose });
-    if (!quiet) window.Sound?.speak(text, lang);
+    if (!quiet) window.Sound?.speak(text, L.lang);
     return text;
   }
 
@@ -136,7 +127,8 @@ window.App = (() => {
     current = routes[name] ? name : 'home';
     document.body.dataset.route = current;
     toastEl.hidden = true;
-    if (reloadPending && !busy) { location.reload(); return; } // a new version arrived while the app was busy
+    editing = false; // whatever was being typed is left behind with the page
+    if (Kit.update.apply()) return; // a new version arrived while the app was busy: it reloads now
     r.render(arg ? decodeURIComponent(arg) : undefined);
     renderNav(r.tab);
     window.scrollTo(0, 0);
@@ -206,48 +198,17 @@ window.App = (() => {
     b.setAttribute('aria-label', t('mute'));
     b.setAttribute('aria-pressed', m ? 'true' : 'false');
   }
-  function setLang(next) {
-    lang = next;
-    store.set('lang', next);
-    document.documentElement.lang = next;
-    document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === next ? 'true' : 'false'));
-    renderFoot(); renderMute(); route();
-  }
-  document.querySelector('.langs').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-lang]');
-    if (b) { window.Sound?.play('tap'); setLang(b.dataset.lang); }
-  });
+  const langs = document.querySelector('.langs');
+  L.switcher(langs);
+  langs.addEventListener('click', (e) => { if (e.target.closest('[data-lang]')) window.Sound?.play('tap'); });
+  L.onChange(() => { renderFoot(); renderMute(); route(); });
   window.addEventListener('hashchange', route);
 
-  // ---------- updates ----------
-  // The browser checks sw.js on every open; we check again whenever the app comes back to the screen (an installed
-  // app resumed from the background never reloads by itself). When a new version takes over, the page reloads once
-  // to run the new code, but never while a feature says it is busy (App.busy(true)): it waits until it is free.
-  let busy = false, reloadPending = false;
-  function setBusy(b) {
-    busy = !!b;
-    if (!busy && reloadPending) location.reload();
-  }
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    let hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js').then((reg) => {
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { /* offline */ }); });
-    }).catch(() => { /* the offline cache is optional */ });
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      // The first install claims a page that was running without a worker: the code is the same, so no reload. Only that
-      // first change is skipped: a release that comes out while this page is still open must reload it too.
-      if (!hadController) { hadController = true; return; }
-      if (reloadPending) return;
-      reloadPending = true;
-      if (!busy) location.reload();
-    });
-  }
-  // True once after the running version changed (never on a first visit).
-  function justUpdated() {
-    const last = store.get('lastVersion');
-    store.set('lastVersion', VERSION);
-    return !!last && last !== VERSION;
-  }
+  // ---------- updates: the kit checks on return and reloads once, never while busy ----------
+  // Busy: a feature says so (App.busy: saving a photo, a fresh stamp), or a form on screen holds unsaved input.
+  let editing = false;
+  document.addEventListener('input', (e) => { if (e.target.closest?.('#view form')) editing = true; });
+  Kit.update.start({ isBusy: () => editing });
 
   let loaded = false;
   const get = (name, d) => fetch(`data/${name}.json`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(name); return r.json(); }).catch(() => d);
@@ -258,14 +219,14 @@ window.App = (() => {
       names.forEach((n, i) => { data[n] = all[i]; });
       if (store.get('newsSeen') == null) store.set('newsSeen', latestNews());
       loaded = true;
-      setLang(lang);
-      if (justUpdated()) setTimeout(() => say('updated', { v: VERSION }, { quiet: true, pose: 'cheer' }), document.documentElement.classList.contains('intro') ? 2400 : 600);
+      L.set(L.lang);
+      if (Kit.update.justUpdated({ version: VERSION, store })) setTimeout(() => say('updated', { v: VERSION }, { quiet: true, pose: 'cheer' }), Kit.intro.on ? 2400 : 600);
     });
   });
 
   return {
     VERSION, ID, STORE, NAME, LANGS, LOCALE, T, t, esc, $, view, store, data, need, mascot, line, say, toast, calm,
-    routes, acts, tabs, homeCards, go, route, dateFmt, busy: setBusy,
-    get lang() { return lang; },
+    routes, acts, tabs, homeCards, go, route, dateFmt, busy: (on, who) => Kit.update.busy(on, who),
+    get lang() { return L.lang; },
   };
 })();

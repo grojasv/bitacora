@@ -1,4 +1,4 @@
-// Bitácora: effects. The intro, the mascot's small life (eyes that follow a tap, a blink), and bursts of
+// Bitácora: effects. The intro (played through kit/intro.js), the mascot's small life (eyes that follow a tap, a blink), and bursts of
 // ink drops and stars for good moments (a fresh stamp). All optional: nothing here changes data, and everything is skipped with
 // prefers-reduced-motion (style.css also switches every animation off).
 (() => {
@@ -10,35 +10,22 @@
   });
 
   // ---------- intro: once per app open, hub only, about 2 s ----------
-  // The <head> script already decided (it adds .intro to <html>, which hides the app). Sello drops in with a thump,
-  // the name pops in letter by letter, then the hub rises into place. A tap anywhere skips it.
+  // kit/intro.js in <head> already decided (it adds .intro to <html>, which hides the app) and plays the layer we give it:
+  // Sello drops in with a thump, the name pops in letter by letter, then the hub rises into place. A tap anywhere skips it.
   function intro() {
-    const root = document.documentElement;
-    if (!root.classList.contains('intro')) return;
     let k = 0;
     // Each word stays whole (a nowrap box), so a long name wraps between words, never inside one.
     const letters = (text) => text.split(' ').map((w) => `<span class="w">${[...w].map((c) => `<span style="--i:${k++}">${esc(c)}</span>`).join('')}</span>`).join(' ');
     const words = App.NAME.split(' '), last = words.pop(); // the last word stands out, as in the brand
-    const el = Object.assign(document.createElement('div'), { id: 'intro', className: 'intro-layer' });
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<div class="intro-stage">
+    Kit.intro.play({
+      html: `<div class="intro-stage">
         <div class="intro-mascot">${App.mascot('cheer')}</div>
         <p class="intro-name">${letters(words.join(' '))} <b>${letters(last)}</b></p>
         <p class="intro-skip">${esc(t('skip'))}</p>
       </div>
-      ${[[6, 8, -14, 92], [68, 5, 10, 124], [2, 60, 8, 112], [70, 68, -8, 98], [36, 84, 4, 72]].map(([x, y, r, w], i) => `<i class="intro-mark" style="--x:${x}%;--y:${y}%;--r:${r}deg;--s:${w}px;--d:${(0.2 + i * 0.14).toFixed(2)}s"></i>`).join('')}`;
-    document.body.append(el);
-    let gone = false;
-    const leave = (fast) => {
-      if (gone) return; gone = true;
-      el.classList.add(fast ? 'skip' : 'out');
-      root.classList.remove('intro');
-      document.body.classList.add('hub-in');
-      setTimeout(() => el.remove(), fast ? 160 : 360);
-      setTimeout(() => document.body.classList.remove('hub-in'), 900);
-    };
-    el.addEventListener('pointerdown', () => { play('pop'); leave(true); });
-    setTimeout(leave, 2000);
+      ${[[6, 8, -14, 92], [68, 5, 10, 124], [2, 60, 8, 112], [70, 68, -8, 98], [36, 84, 4, 72]].map(([x, y, r, w], i) => `<i class="intro-mark" style="--x:${x}%;--y:${y}%;--r:${r}deg;--s:${w}px;--d:${(0.2 + i * 0.14).toFixed(2)}s"></i>`).join('')}`,
+      onSkip: () => play('pop'),
+    });
   }
 
   // ---------- ink drops and stars that burst from an element (a fresh stamp) ----------

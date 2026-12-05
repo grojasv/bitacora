@@ -2,12 +2,13 @@
 // Network-first for everything, so a new release is never hidden behind the cache; the cache is only the offline
 // fallback. GitHub Pages sends max-age=600, so fetches use cache: 'no-cache' (revalidate with the ETag; a 304 is cheap).
 // CACHE is named after the version (scripts/validate.mjs checks it). Each release changes this file, so the browser
-// installs the new worker, which takes over at once and deletes every older cache; app.js then reloads the page once.
+// installs the new worker, which takes over at once and deletes every older cache; the kit (kit/update.js) then reloads the page once.
 // SHELL lists every file the app needs offline (scripts/validate.mjs checks that each one exists).
 // The recorded voice clips are not in it: kit/speech.js keeps them in its own cache, `bitacora-speech`, across releases
 // (their file names never change meaning), so this worker leaves that cache and those requests alone.
 const CACHE = 'bitacora-0.2.0';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'fx.js', 'journal.js', 'stamp.js', 'trips.js', 'notes.js', 'share.js', 'passport.js', 'mascot.js', 'kit/speech.js', 'sound.js', 'manifest.webmanifest', 'CHANGELOG.md',
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'fx.js', 'journal.js', 'stamp.js', 'trips.js', 'notes.js', 'share.js', 'passport.js', 'mascot.js', 'sound.js', 'manifest.webmanifest', 'CHANGELOG.md', 'app.json',
+  'kit/core.js', 'kit/i18n.js', 'kit/intro.js', 'kit/update.js', 'kit/install.js', 'kit/news.js', 'kit/footer.js', 'kit/backup.js', 'kit/season.js', 'kit/secrets.js', 'kit/speech.js', 'kit/kit.css',
   'icons/icon.svg', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   'data/lines.json', 'data/news.json', 'data/demo.json', 'speech/manifest.json'];
 

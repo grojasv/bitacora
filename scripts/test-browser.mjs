@@ -16,8 +16,8 @@ try { ({ chromium } = await import('playwright-core')); } catch { console.error(
 const ID = readFileSync(join(ROOT, 'app.js'), 'utf8').match(/const ID = '([^']+)'/)[1];
 const STORE = readFileSync(join(ROOT, 'app.js'), 'utf8').match(/const STORE = '([^']+)'/)[1]; // the storage prefix
 const VERSION = readFileSync(join(ROOT, 'app.js'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
-let bumped = false; // the update test flips this to serve a newer sw.js
-const server = await serve({ rewrite: (file, body) => (bumped && file === '/sw.js' ? body.toString().replace(/const CACHE = '([^']+)'/, "const CACHE = '$1-next'") : body) });
+let bumped = false; // the update tests set this ('-next') to serve a newer sw.js, its cache name ending in it
+const server = await serve({ rewrite: (file, body) => (bumped && file === '/sw.js' ? body.toString().replace(/const CACHE = '([^']+)'/, `const CACHE = '$1${bumped === true ? '-next' : bumped}'`) : body) });
 const URL_ = server.url;
 const browser = await chromium.launch({ channel: 'chrome' });
 
@@ -534,6 +534,26 @@ await test('updates: no reload on first install, waits while busy, reloads once,
   await page.locator('.tag').first().click();
   await page.locator('.contact[href^="tel:"]').waitFor(); // the phone number you need with no signal
   await ctx.setOffline(false);
+});
+await test('updates: a form with unsaved input holds the reload until it is left', { sw: true }, async (page) => {
+  bumped = false;
+  await demo(page);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 });
+  await page.locator('#addLeg').click();
+  await page.locator('input[name=from]').fill('Fez'); // typed, not saved
+  await page.evaluate(() => { window.__same = 1; });
+  bumped = '-form';
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForFunction((v) => caches.keys().then((k) => k.includes(v)), `${ID}-${VERSION}-form`, { timeout: 8000, polling: 200 });
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => window.__same), 1, 'no reload while a form holds unsaved input');
+  assert.equal(await page.locator('input[name=from]').inputValue(), 'Fez', 'what was typed is still there');
+  const reloaded = page.waitForEvent('load', { timeout: 5000 });
+  await page.locator('.back').click(); // leaving the form lets the new version in
+  await reloaded;
+  await page.locator('.plan').waitFor();
+  assert.equal(await page.evaluate(() => window.__same), undefined, 'reloaded once the form was left');
+  bumped = false;
 });
 
 await browser.close();
