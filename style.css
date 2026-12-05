@@ -236,11 +236,12 @@ p.stamp-area { font-style: italic; font-size: 0.92rem; }
 .f > span, .f > legend { display: block; font: 700 0.7rem/1.3 var(--type); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); padding: 0; margin-bottom: 3px; }
 .f > span i { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; opacity: 0.85; }
 .f input, .f textarea { display: block; width: 100%; min-width: 0; max-width: 100%; border: 0; border-bottom: 1.5px solid var(--edge); border-radius: 0; background: color-mix(in srgb, var(--bg) 55%, transparent);
-  padding: 9px 8px; font: 1.05rem/1.3 var(--type); min-height: 44px; -webkit-appearance: none; appearance: none; }
+  padding: 9px 8px; font: 1rem/1.3 var(--type); min-height: 44px; -webkit-appearance: none; appearance: none; }
 .f textarea { border: 1.5px solid var(--edge); border-radius: 6px; resize: vertical; }
 .f input:focus-visible, .f textarea:focus-visible, .btn:focus-visible, .chip:focus-visible, a:focus-visible, button:focus-visible { outline: 2.5px solid var(--gold); outline-offset: 2px; }
 .f input::placeholder, .f textarea::placeholder { color: var(--muted); opacity: 0.7; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Two fields side by side; one above the other when bigger text would cut what is typed in them. */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5em), 1fr)); gap: 10px; }
 .pair.wide { grid-template-columns: 1.5fr 1fr; }
 .modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 .modes label, .covers label { position: relative; min-width: 0; }

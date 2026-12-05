@@ -2,6 +2,13 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.3.4] - 2026-12-05
+### Fixed
+- With bigger text, what is typed in a leg's form is no longer cut in its field: two fields side by side (company and number,
+  seat and gate) stand one above the other when they would be too narrow, and the fields' text is `1rem` instead of `1.05rem`.
+  GitHub's Linux runner, with wider fonts, caught it at 130 % on 360×640 and 160 % on 390×844.
+- Service worker cache `bitacora-0.3.4`.
+
 ## [0.3.3] - 2026-12-05
 ### Changed
 - RV Labs kit 1.2.1. A journal file chosen in Your data still opens as a journal, now through the kit's own `accept` hook
