@@ -1,5 +1,16 @@
 [
   {
+    "id": 4,
+    "version": "0.3.2",
+    "date": "2026-12-05",
+    "emoji": "🗣️",
+    "text": {
+      "es": "Sello tiene voz propia: más tranquila y pausada, como quien escribe un diario.",
+      "ca": "En Sello té veu pròpia: en castellà parla més tranquil i pausat, com qui escriu un diari.",
+      "en": "Sello has its own voice: in Spanish it speaks calmer and slower, like someone writing a journal."
+    }
+  },
+  {
     "id": 3,
     "version": "0.3.0",
     "date": "2026-12-05",

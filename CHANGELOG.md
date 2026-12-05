@@ -2,6 +2,10 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.3.2] - 2026-12-05
+### Changed
+- **Sello has its own voice:** the Spanish clips are recorded again with the Piper voice `es_ES-sharvard-medium` (female speaker), calmer and slower (0.92×), to suit an old journal, and no longer like the other RV Labs mascots (`speech/config.json`).
+
 ## [0.3.1] - 2026-12-05
 ### Changed
 - RV Labs kit 1.2.0. Your data now keeps the photos through the kit's own hooks (`collect` and `restore`): they go in the copy as
