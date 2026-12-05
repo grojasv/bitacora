@@ -144,7 +144,7 @@
       if (file.size > 80e6) throw new Error('too big');
       const box = JSON.parse(await file.text()), incoming = box?.app === FILE ? Journal.clean(box.trip) : null;
       // A copy of all your data, opened here: Your data asks before it replaces anything.
-      if (!incoming && box?.app === FILE && box.data && App.backup) { App.busy(false); App.backup.importAll(file); return; }
+      if (!incoming && box?.app === FILE && box.data) { App.busy(false); Kit.backup.importFile(file); return; }
       if (!incoming) throw new Error('not a journal');
       await App.photos.unpack(box.photos);
       const trip = keep(incoming);

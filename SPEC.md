@@ -72,14 +72,16 @@ The trip from `Journal.pack`: no stamps, no photos.
 ### `data/demo.json`: the example trip
 Like a trip, with days counted from today (`"depDay": -1` is yesterday) and texts as `{ es, ca, en }` where they need a translation.
 
-### Your data: `bitacora-YYYY-MM-DD.json` (the kit's backup file, plus the photos)
+### Your data: `bitacora-YYYY-MM-DD.json` (the kit's backup file, the photos in `extra`)
 ```jsonc
-{ "rvlabs": "backup", "app": "bitacora", "kit": "1.0.0", "version": "0.2.0", "date": "2026-12-05T…", "prefix": "bitacora",
+{ "rvlabs": "backup", "app": "bitacora", "kit": "1.2.0", "version": "0.3.1", "date": "2026-12-05T…", "prefix": "bitacora",
   "data": { "trips": [ … ], "last": "…", "lang": "es", "mute": false, "newsSeen": 2 },   // every bitacora.* key but lastVersion and backupAt
-  "photos": { "<photo id>": "data:image/jpeg;base64,…" } }                                // every photo the journals' notes use
+  "extra": { "photos": { "<photo id>": "data:image/jpeg;base64,…" } } }                  // every photo the journals' notes use (the kit's collect hook)
 ```
-An import replaces every `bitacora.*` key (but `lastVersion` and `backupAt`) with the file's, and adds the photos. A journal file chosen there
-opens as a journal; a copy chosen in "open a journal file" goes to the same question.
+Copies from 0.3.0 and before have `"photos"` at the top level instead of `extra`; they import the same way.
+An import puts the file's photos in and takes out the ones no journal of the file uses (the kit's restore hook, before anything else is
+written: if it fails, nothing in `localStorage` changes and it can be tried again), then replaces every `bitacora.*` key (but `lastVersion`
+and `backupAt`) with the file's. A journal file chosen there opens as a journal; a copy chosen in "open a journal file" goes to the same question.
 
 ### `data/lines.json`: the mascot's line pools, keyed by moment
 ```jsonc

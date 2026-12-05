@@ -2,6 +2,18 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.3.1] - 2026-12-05
+### Changed
+- RV Labs kit 1.2.0. Your data now keeps the photos through the kit's own hooks (`collect` and `restore`): they go in the copy as
+  `extra.photos`, and are back on the phone before anything else is replaced, so a restore that fails leaves the phone as it was
+  and can simply be tried again. Copies saved with 0.3.0 (the photos at the top of the file) still import. `yourdata.js` is gone:
+  the little left of it (what a copy holds, a journal file chosen there opens as a journal) is in `app.js`.
+- An import now also clears the photos no journal of the copy uses, as it does with everything else the copy replaces.
+- The room above Sello's seasonal hat is measured by the kit (`--kit-hat-room-px`) instead of a fixed gap, so the larger party hat never touches the header.
+- What's new keeps the journal's card look (`itemClass: 'card'`), and the footer redraws itself on a language change.
+- Removed what kit 1.2 does by itself: the intro's hide rule (the class is now `kit-intro`) and the fix for the voice list at bigger text.
+- Service worker cache `bitacora-0.3.1`.
+
 ## [0.3.0] - 2026-12-05
 ### Added
 - Your data, under More in the footer: a copy of every journal (plan, notes, photos and stamps) and the settings in one file, and back, on this phone or a new one. It says what the copy holds and asks before it replaces anything. A journal file and a copy each open wherever they are chosen.

@@ -120,8 +120,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .hero { display: flex; align-items: center; gap: clamp(8px, 2.5vw, 16px); margin: clamp(4px, 2dvh, 16px) 0 clamp(10px, 2.5dvh, 18px); }
 .mascot { flex: 0 0 clamp(104px, 34vw, 168px); border: 0; background: none; padding: 0; cursor: pointer; filter: var(--halo); }
 .mascot svg { display: block; width: 100%; height: auto; overflow: visible; }
-/* A seasonal hat (kit/season.js) rises above Sello's knob: room for it, so it never touches the header. Summer's sunglasses need none. */
-html[data-season]:not([data-season="summer"]) .hero { padding-top: clamp(14px, 4vw, 22px); }
+/* A seasonal hat (kit/season.js) rises above Sello's knob: the kit measures how far, so it never touches the header (0 when he is bare). */
+.hero .mascot { padding-top: var(--kit-hat-room-px, 0px); }
 .bubble { position: relative; flex: 1; min-width: 0; margin: 0; background: var(--card); border: 1.5px solid var(--edge); border-radius: 6px; box-shadow: var(--pop);
   padding: 12px 14px; font-style: italic; font-size: clamp(1rem, 4.3vw, 1.18rem); line-height: 1.3; }
 .bubble::before { content: ""; position: absolute; left: -8px; top: calc(50% - 7px); width: 13px; height: 13px; background: var(--card);
@@ -300,7 +300,6 @@ p.stamp-area { font-style: italic; font-size: 0.92rem; }
 .kit-sheet::backdrop { background: rgb(29 21 16 / 50%); }
 .kit-sheet-head h2 { font-family: var(--type); text-transform: uppercase; letter-spacing: 0.08em; font-size: 1rem; }
 .btn.kit-danger { background: var(--ink-0); color: var(--card); }
-.kit-sp-pick { min-width: 0; max-width: 100%; } /* the voice list in More: a long voice name never widens the sheet (bigger text) */
 .foot .kit-more-btn { text-decoration: none; } .foot .kit-more-btn:hover { text-decoration: underline; } /* More reads like the links beside it */
 .install-help { max-width: 34ch; margin-inline: auto; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #d1432f; margin-left: 4px; vertical-align: 2px; }
@@ -315,8 +314,7 @@ p.stamp-area { font-style: italic; font-size: 0.92rem; }
 .nav a span { display: grid; place-items: center; height: 26px; }
 .nav a.active { color: var(--brand); background: color-mix(in srgb, var(--brand) 12%, transparent); }
 
-/* ---------- intro: the <head> script adds .intro to <html> before the first paint; fx.js plays it ---------- */
-.intro body > :not(.intro-layer) { visibility: hidden; }
+/* ---------- intro: the <head> script adds .kit-intro to <html> before the first paint (kit.css hides the app); fx.js plays it ---------- */
 .intro-layer { position: fixed; inset: 0; z-index: 100; background: #7a2e1d; color: #f6ead0; overflow: hidden; cursor: pointer; display: grid; place-items: center;
   background-image: radial-gradient(ellipse at 50% 40%, rgb(255 220 170 / 16%), transparent 62%), linear-gradient(90deg, rgb(0 0 0 / 30%), transparent 26px); }
 .intro-layer.out { animation: fade-out 0.35s ease forwards; pointer-events: none; }

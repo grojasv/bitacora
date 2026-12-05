@@ -33,7 +33,7 @@ async function test(name, { width = 390, height = 844, dark = false, motion = 'n
     if (!sessionStorage.getItem('test.init')) { sessionStorage.setItem('test.init', '1'); localStorage.setItem(`${id}.mute`, 'true'); for (const [k, v] of Object.entries(s || {})) localStorage.setItem(`${id}.${k}`, JSON.stringify(v)); }
     requestAnimationFrame(() => {
       const top = document.querySelector('.top');
-      window.__firstFrame = { intro: document.documentElement.classList.contains('intro'), hubShown: !!top && getComputedStyle(top).visibility !== 'hidden' };
+      window.__firstFrame = { intro: document.documentElement.classList.contains('kit-intro'), hubShown: !!top && getComputedStyle(top).visibility !== 'hidden' };
     });
   }, [STORE, setup]);
   try {
@@ -45,12 +45,12 @@ async function test(name, { width = 390, height = 844, dark = false, motion = 'n
 }
 
 // ---------- helpers ----------
-const playing = (page) => page.evaluate(() => document.documentElement.classList.contains('intro'));
+const playing = (page) => page.evaluate(() => document.documentElement.classList.contains('kit-intro'));
 const stored = (page, k) => page.evaluate(([id, key]) => JSON.parse(localStorage.getItem(`${id}.${key}`)), [STORE, k]);
 async function hub(page, url = URL_) { // open the app and wait until the intro (if any) is over
   await page.goto(url);
   await page.locator('.hero').waitFor({ state: 'attached' });
-  await page.waitForFunction(() => !document.documentElement.classList.contains('intro') && !document.getElementById('intro'), null, { timeout: 4000 });
+  await page.waitForFunction(() => !document.documentElement.classList.contains('kit-intro') && !document.getElementById('intro'), null, { timeout: 4000 });
 }
 // Nothing wider than the screen, nothing that leaves it sideways, and no text cut by its own box.
 async function fits(page, selectors, where) {
@@ -401,7 +401,7 @@ await test('share: a link carries the plan to another phone; sharing again updat
   await other.addInitScript((id) => localStorage.setItem(`${id}.mute`, 'true'), STORE);
   await other.goto(link);
   assert.match(await other.locator('.cover').innerText(), /Marruecos en tren[\s\S]*3 legs · 2 stays · 2 notes/);
-  assert.equal(await other.evaluate(() => document.documentElement.classList.contains('intro')), false, 'no intro in front of a journal that arrived');
+  assert.equal(await other.evaluate(() => document.documentElement.classList.contains('kit-intro')), false, 'no intro in front of a journal that arrived');
   await other.locator('#keepBtn').click();
   await other.locator('.plan').waitFor();
   assert.ok(!other.url().includes('import'), 'the long link leaves the address bar');
@@ -502,10 +502,12 @@ await test('shell: footer, What\'s new, mute, install help, mascot', {}, async (
 
 // ---------- the kit: costumes ----------
 await test('costume: ?season= dresses Sello inside his own body, follows a redraw, room above the hat, ?season=none leaves him bare', { width: 320, height: 568 }, async (page) => {
-  await hub(page, `${URL_}?season=christmas`);
-  await page.locator('#heroMascot svg[data-kit-costume="christmas"] .mascot-body > .kit-costume-christmas').waitFor({ state: 'attached' });
-  const gap = await page.evaluate(() => document.querySelector('#heroMascot .kit-costume').getBoundingClientRect().top - document.querySelector('.top').getBoundingClientRect().bottom);
-  assert.ok(gap >= 0, `the hat stays clear of the header (${gap.toFixed(1)}px)`);
+  for (const season of ['birthday', 'newyear', 'halloween', 'christmas']) { // the hats (the kit measures the room above them: --kit-hat-room-px)
+    await hub(page, `${URL_}?season=${season}`);
+    await page.locator(`#heroMascot svg[data-kit-costume="${season}"] .mascot-body > .kit-costume-${season}`).waitFor({ state: 'attached' });
+    const gap = await page.evaluate(() => document.querySelector('#heroMascot .kit-costume').getBoundingClientRect().top - document.querySelector('.top').getBoundingClientRect().bottom);
+    assert.ok(gap >= 0, `${season}: the hat stays clear of the header (${gap.toFixed(1)}px)`);
+  }
   await page.locator('#heroMascot').click(); // Sello is drawn again with another pose: the costume comes back by itself
   await page.evaluate(() => App.say('poke', null, { quiet: true, pose: 'cheer' }));
   await page.waitForTimeout(50);
@@ -600,8 +602,10 @@ await test('Your data: the example trip and edits, a photo and a stamp: export, 
   assert.deepEqual(file.data.trips, before, 'every journal, item, note and stamp is in the file');
   assert.equal(file.data.lang, 'en');
   assert.ok(!('lastVersion' in file.data) && !('backupAt' in file.data), 'not the device\'s own notes');
-  assert.equal(Object.keys(file.photos).length, 1, 'the photo is in the file');
-  assert.match(Object.values(file.photos)[0], /^data:image\/jpeg;base64,/);
+  assert.equal(file.kit, '1.2.0');
+  assert.equal(Object.keys(file.extra.photos).length, 1, 'the photo is in the file (the kit\'s collect hook)');
+  assert.match(Object.values(file.extra.photos)[0], /^data:image\/jpeg;base64,/);
+  assert.ok(!('photos' in file), 'only once');
   await page.locator('.kit-bk-last').filter({ hasText: /Last copy/ }).waitFor();
 
   // A new phone: nothing in localStorage, no photos.
@@ -641,6 +645,31 @@ await test('Your data: the example trip and edits, a photo and a stamp: export, 
   assert.ok(await page.locator('.polaroid img').evaluate((img) => img.decode().then(() => img.naturalWidth > 0)), 'the photo is back, whole');
   await page.goto(`${URL_}#/passport`);
   assert.match(await page.locator('#stampCount').innerText(), /One stamp/);
+
+  // A copy made by 0.3.0 and before (kit 1.1, Bitácora's own wrapper): the photos at the top level, no `extra`. It still imports,
+  // and a photo no journal of the copy uses (here a stray one) does not stay behind.
+  const old = { ...file, kit: '1.1.0', version: '0.3.0', photos: file.extra.photos };
+  delete old.extra;
+  await page.evaluate((id) => new Promise((ok) => { localStorage.removeItem(`${id}.trips`); const r = indexedDB.deleteDatabase(id); r.onsuccess = r.onerror = r.onblocked = () => ok(); }), STORE);
+  await page.goto(URL_);
+  await page.reload();
+  await page.locator('[data-act=demo]').waitFor();
+  await page.evaluate((id) => new Promise((ok) => { const r = indexedDB.open(id, 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => { const x = r.result.transaction('photos', 'readwrite'); x.objectStore('photos').put(new Blob(['x']), 'stray'); x.oncomplete = () => { r.result.close(); ok(); }; }; }), STORE);
+  assert.equal(await photoCount(page), 1);
+  await page.locator('.kit-more-btn').click();
+  await page.locator('.kit-bk-import input').setInputFiles({ name: 'bitacora-old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
+  await page.locator('.kit-bk-confirm').waitFor();
+  assert.match(await page.locator('.kit-bk-facts').innerText(), /with a photo: 1/);
+  const again = page.waitForEvent('load');
+  await page.locator('.kit-bk-yes').click();
+  await again;
+  await page.locator('.hero').waitFor();
+  assert.deepEqual(await trips(page), before, 'every journal is back from the old copy');
+  assert.equal(await photoCount(page), 1, 'the copy\'s photo, and not the stray one');
+  await page.goto(`${URL_}#/trip`);
+  await page.locator('.dividers a').nth(1).click();
+  await page.locator('.polaroid img[src^="blob:"]').waitFor();
+  assert.ok(await page.locator('.polaroid img').evaluate((img) => img.decode().then(() => img.naturalWidth > 0)), 'the photo of the old copy is back, whole');
 });
 await test('Your data and journal files: each opens where the other is chosen', {}, async (page) => {
   await demo(page);

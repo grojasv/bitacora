@@ -1,5 +1,5 @@
 // Bitácora: the core (storage, languages, data, router, mascot lines) and the hub, on the RV Labs kit (kit/, docs/KIT.md in
-// rvlabs-skeleton): the kit does the shared parts (languages, footer, install, What's new, updates, backup, costumes, secrets).
+// rvlabs-skeleton): the kit does the shared parts (languages, footer, install, What's new, updates, Your data, costumes, secrets).
 // The journals themselves are in trips.js, notes.js, share.js and passport.js; their rules in journal.js.
 // No build step. Feature screens live in their own files and register themselves on window.App:
 //   App.routes[name] = { render(arg), tab }   a screen at #/name or #/name/arg
@@ -9,7 +9,7 @@
 //   App.need('file', fallback)                a data/file.json to load before the first render
 //   Object.assign(App.T, { key: { es, ca, en } })  strings
 window.App = (() => {
-  const VERSION = '0.3.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
+  const VERSION = '0.3.1'; // keep in sync with CHANGELOG.md and CACHE in sw.js (scripts/validate.mjs checks)
   // The names below come from app.json (node kit/tools/app-json.mjs checks that they agree).
   const ID = 'bitacora'; // the repo name: intro key, cache name, URL
   const STORE = 'bitacora'; // the storage prefix: the repo name too, unless an older app keeps its own
@@ -26,6 +26,9 @@ window.App = (() => {
     mascotLabel: { es: 'Sello, el sello de caucho', ca: 'Sello, el segell de goma', en: 'Sello, the rubber stamp' },
     hello: { es: '¡Hola! Soy Sello. Tu viaje, siempre a mano.', ca: 'Hola! Sóc en Sello. El teu viatge, sempre a mà.', en: 'Hi! I am Sello. Your trip, always at hand.' },
     updated: { es: '¡Nueva versión {v}! Mira las novedades.', ca: 'Versió nova {v}! Mira les novetats.', en: 'New version {v}! Have a look at what’s new.' },
+    bkJournals: { es: 'Cuadernos: {n} · trayectos: {legs} · alojamientos: {stays}', ca: 'Quaderns: {n} · trajectes: {legs} · allotjaments: {stays}', en: 'Journals: {n} · legs: {legs} · stays: {stays}' },
+    bkNotes: { es: 'Notas: {n} · con foto: {p}', ca: 'Notes: {n} · amb foto: {p}', en: 'Notes: {n} · with a photo: {p}' },
+    bkStamps: { es: 'Sellos: {n}', ca: 'Segells: {n}', en: 'Stamps: {n}' },
   };
 
   // ---------- storage and languages (the kit: one prefix; the saved choice, else the phone's language) ----------
@@ -44,7 +47,7 @@ window.App = (() => {
   const data = {};
   const wanted = { lines: {}, news: [] };
   const need = (name, fallback) => { wanted[name] = fallback; };
-  let news = Kit.news.create({ items: [], store }); // What's new: filled once data/news.json is in
+  let news = Kit.news.create({ items: [], store, itemClass: 'card' }); // What's new: filled once data/news.json is in
 
   // ---------- the mascot: lines, bubble, toast, voice ----------
   const mascot = (pose) => (window.Mascot ? window.Mascot.svg(pose) : '');
@@ -148,7 +151,7 @@ window.App = (() => {
   const langs = document.querySelector('.langs');
   L.switcher(langs);
   langs.addEventListener('click', (e) => { if (e.target.closest('[data-lang]')) window.Sound?.play('tap'); });
-  L.onChange(() => { footer.render(); renderMute(); route(); });
+  L.onChange(() => { renderMute(); route(); }); // the footer redraws itself (the kit watches <html lang>)
   window.addEventListener('hashchange', route);
 
   // ---------- updates: the kit checks on return and reloads once, never while busy ----------
@@ -157,6 +160,55 @@ window.App = (() => {
   document.addEventListener('input', (e) => { if (e.target.closest?.('#view form')) editing = true; });
   Kit.update.start({ isBusy: () => editing });
 
+  // ---------- Your data (More in the footer): the kit's copy of everything under bitacora.*, photos too ----------
+  // Photos live in IndexedDB (App.photos, notes.js), out of localStorage's reach: the kit's hooks add them to the file as
+  // `extra.photos` ({ id: 'data:image/jpeg;base64,…' }) and put them back before it writes localStorage. A file from 0.3.0 or
+  // before has them as `photos` at the top level, and imports the same way.
+  Kit.strings({
+    bkHint: { es: 'Todo se guarda solo en este teléfono: cuadernos, notas, fotos y sellos. Guarda una copia en un archivo de vez en cuando, o para pasarla a otro teléfono.', ca: 'Tot es desa només en aquest telèfon: quaderns, notes, fotos i segells. Desa’n una còpia en un fitxer de tant en tant, o per passar-la a un altre telèfon.', en: 'Everything is saved only on this phone: journals, notes, photos and stamps. Keep a copy in a file now and then, or to move it to another phone.' },
+  });
+  const tripsOf = (d) => (Array.isArray(d?.trips) ? d.trips.filter((x) => x && typeof x === 'object') : []);
+  const photoIds = (d) => tripsOf(d).flatMap((x) => (Array.isArray(x.notes) ? x.notes : []).map((n) => n?.photo)).filter((id) => typeof id === 'string' && id);
+  Kit.backup.start({
+    // What a copy holds, in the traveller's words (shown before an import).
+    describe(d) {
+      const trips = tripsOf(d), items = trips.flatMap((x) => (Array.isArray(x.items) ? x.items : []));
+      return [
+        t('bkJournals', { n: trips.length, legs: items.filter((i) => i?.kind === 'leg').length, stays: items.filter((i) => i?.kind === 'stay').length }),
+        t('bkNotes', { n: trips.reduce((n, x) => n + (Array.isArray(x.notes) ? x.notes.length : 0), 0), p: photoIds(d).length }),
+        t('bkStamps', { n: items.filter((i) => i?.stamped).length }),
+      ];
+    },
+    // Every photo the journals' notes use. Reading them takes a moment: no update reload in the middle.
+    async collect() {
+      Kit.update.busy(true, 'backup');
+      try { return { photos: await window.App.photos.pack(photoIds({ trips: store.get('trips', []) })) }; } finally { Kit.update.busy(false, 'backup'); }
+    },
+    // The file's photos in, then the ones no journal of the file uses out (the copy takes the phone's place). Writing a photo
+    // twice gives the same photo, so a restore that failed half way (the kit then leaves localStorage alone) can simply run again.
+    async restore(extra, file) {
+      Kit.update.busy(true, 'backup');
+      try {
+        const photos = window.App.photos;
+        await photos.unpack(extra?.photos || file?.photos);
+        const used = new Set(photoIds(file?.data));
+        await photos.del((await photos.ids()).filter((id) => !used.has(id)));
+      } finally { Kit.update.busy(false, 'backup'); }
+    },
+  });
+  // A journal file (Share) chosen in Your data opens as a journal; anything else goes on to the kit, which checks and asks.
+  // This runs in the capture phase, before the kit's own listener on the input.
+  document.addEventListener('change', (e) => {
+    const input = e.target.closest?.('.kit-bk-import input[type=file]'), file = input?.files?.[0];
+    if (!file) return;
+    e.stopPropagation();
+    input.value = '';
+    const box = input.closest('.kit-bk-main')?.parentElement;
+    file.text().then((s) => JSON.parse(s)).catch(() => null).then((obj) => {
+      if (window.App.journalFile?.is(obj)) { box?.closest('dialog')?.close(); window.App.journalFile.open(file); } else Kit.backup.importFile(file, box);
+    });
+  }, true);
+
   let loaded = false;
   const get = (name, d) => fetch(`data/${name}.json`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(name); return r.json(); }).catch(() => d);
   // Runs after every script has registered its routes, tabs and data.
@@ -164,7 +216,8 @@ window.App = (() => {
     const names = Object.keys(wanted);
     Promise.all(names.map((n) => get(n, wanted[n]))).then((all) => {
       names.forEach((n, i) => { data[n] = all[i]; });
-      news = Kit.news.create({ items: data.news, store }); // a first visit counts everything as seen
+      news = Kit.news.create({ items: data.news, store, itemClass: 'card' }); // a first visit counts everything as seen; the entries keep the journal's card look
+      footer.render(); // the news dot, now that the news are in
       loaded = true;
       L.set(L.lang);
       if (Kit.update.justUpdated({ version: VERSION, store })) setTimeout(() => say('updated', { v: VERSION }, { quiet: true, pose: 'cheer' }), Kit.intro.on ? 2400 : 600);

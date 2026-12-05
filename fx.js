@@ -10,7 +10,7 @@
   });
 
   // ---------- intro: once per app open, hub only, about 2 s ----------
-  // kit/intro.js in <head> already decided (it adds .intro to <html>, which hides the app) and plays the layer we give it:
+  // kit/intro.js in <head> already decided (it adds .kit-intro to <html>, which hides the app) and plays the layer we give it:
   // Sello drops in with a thump, the name pops in letter by letter, then the hub rises into place. A tap anywhere skips it.
   function intro() {
     let k = 0;

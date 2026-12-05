@@ -9,7 +9,7 @@ The rules every RV Labs app follows are in [CONVENTIONS.md](https://github.com/g
 - `index.html`, `style.css`: the shell and the old-journal look (tokens on `:root`, light and dark; the kit's sheets are styled here too). `kit/intro.js` in `<head>` decides the intro.
 - `app.js`: the core as `window.App` (storage, languages, data, router, mascot lines) and the hub, on the kit: footer, install, What's new, the changelog page, updates.
 - `fx.js`: effects only (the intro, bursts, eyes that follow a tap) and the kit's costumes and secrets. Nothing here changes data.
-- `yourdata.js`: Your data (More in the footer): the kit's backup of everything under `bitacora.*`, with the photos from IndexedDB in the same file.
+- Your data (More in the footer) is the kit's backup of everything under `bitacora.*`; `app.js` adds the photos from IndexedDB through its `collect` / `restore` hooks.
 - `sound.js`: effects (Web Audio) and the mascot's voice (Web Speech), one mute.
 - `mascot.js`: Sello as SVG, UMD, global `Mascot`.
 - `journal.js`: the rules of a journal, with no DOM (cleaning, the timeline, what is next, stamps, sharing). `stamp.js`: the stamp drawings and the line icons.

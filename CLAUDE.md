@@ -12,8 +12,7 @@ It looks like an old journal. Sello, a rubber stamp with a face, is the mascot, 
 
 ## Files
 - `index.html`, `style.css`: the shell and the look (tokens on `:root`, light and dark). `kit/intro.js` in `<head>` decides the intro before the first paint.
-- `app.js`: the core as `window.App` (storage, languages, data, router, mascot lines) and the hub, on the kit (footer, install, What's new, updates). **`VERSION` here must match `CHANGELOG.md` and `CACHE` in `sw.js`.**
-- `yourdata.js`: Your data in the More sheet: the kit's backup, plus the photos from IndexedDB in the same file.
+- `app.js`: the core as `window.App` (storage, languages, data, router, mascot lines) and the hub, on the kit (footer, install, What's new, updates, Your data with the photos through the kit's `collect` / `restore` hooks). **`VERSION` here must match `CHANGELOG.md` and `CACHE` in `sw.js`.**
 - Feature screens register themselves on `App` (`App.routes`, `App.acts`, `App.tabs`, `App.homeCards`, `App.need`): `trips.js` (shelf, next up, a journal's plan, a leg or stay, forms, stamping; it owns `App.trips` and `App.sections`), `notes.js` (notes and photos, `App.photos`), `share.js` (link, file, receiving), `passport.js`.
 - Pure rules are UMD files with no DOM, tested in `scripts/test.mjs`: `journal.js` (cleaning, timeline, next up, stamps, sharing) and `stamp.js` (stamp drawings and the line icons).
 - **Everything from a form, a link or a file goes through `Journal.clean` before it is saved, and through `esc()` before it is shown.**
@@ -38,7 +37,7 @@ It looks like an old journal. Sello, a rubber stamp with a face, is the mascot, 
 - Every rule change in a pure file gets a test. Every new screen gets a browser test, including the sizes below.
 - Everything that needs a user gesture (sound, speech) happens inside a tap.
 - Anything that must not be cut by an update reload calls `App.busy(true)` and then `App.busy(false)` (`Kit.update.busy`). A form with unsaved input counts as busy by itself. Nothing secret fires while busy.
-- Everything on the phone is in `localStorage` under `bitacora.*` through `App.store`, except photos: IndexedDB `bitacora`, store `photos`, through `App.photos`. Your data must cover all of it: a new key is in the copy by itself; a new store outside `localStorage` needs adding to `yourdata.js`.
+- Everything on the phone is in `localStorage` under `bitacora.*` through `App.store`, except photos: IndexedDB `bitacora`, store `photos`, through `App.photos`. Your data must cover all of it: a new key is in the copy by itself; a new store outside `localStorage` needs adding to the `collect` / `restore` hooks of `Kit.backup.start` in `app.js` (`restore` must be safe to run twice).
 - Times are the local time printed on the ticket (`YYYY-MM-DDTHH:MM`) plus the IANA zone of the place (`depZone`, `arrZone`, `zone`). Turn them into moments only with `Journal.depAt/arrAt/inAt/outAt`; show them as written, never shifted. A zone of `''` means the phone's clock.
 - Saving (a photo, a shared file) and a fresh stamp are wrapped in `App.busy`. A save that the phone refuses must tell the traveller (`trips.put` does).
 - Check 320×568 and 390×844, light and dark, after any UI change. Run with `npm start` (port 8772). After changing the mascot or `costume` in `app.json`, look at `node kit/tools/costumes.mjs` (every season, every pose, light and dark).
