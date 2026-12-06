@@ -2,6 +2,11 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.4.3] - 2026-12-06
+### Changed
+- **Kit 1.3.2** (from 1.3.1), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).
+- Service worker cache `bitacora-0.4.3`.
+
 ## [0.4.2] - 2026-12-06
 ### Fixed
 - On a small phone or with bigger text, the "+ Stay" button of a journal ("+ ALOJAMIENTO", "+ ALLOTJAMENT") no longer spills out of its box: two buttons side by side stand one above the other when their words do not fit. The journal's tabs no longer break a word in two ("COMPART / IR"). The browser test now checks that the words of every button, chip and tab stay inside it and whole, in Spanish and in Catalan.
