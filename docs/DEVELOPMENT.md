@@ -10,10 +10,10 @@ The rules every RV Labs app follows are in [CONVENTIONS.md](https://github.com/g
 - `app.js`: the core as `window.App` (storage, languages, data, router, mascot lines) and the hub, on the kit: footer, install, What's new, the changelog page, updates.
 - `fx.js`: effects only (the intro, bursts, eyes that follow a tap) and the kit's costumes and secrets. Nothing here changes data.
 - Your data (More in the footer) is the kit's backup of everything under `bitacora.*`; `app.js` adds the photos from IndexedDB through its `collect` / `restore` hooks.
-- `sound.js`: effects (Web Audio) and the mascot's voice (Web Speech), one mute.
+- `sound.js`: the kit's sounds (`kit/sound.js`: Sello's jingle from `app.json` `sound`, and `success`) plus the stamp's own thump, and Sello's voice (`kit/speech.js`: the recorded Spanish clips in `speech/`, the phone's voice for the rest). One mute for all of it. Moments only: every other tap is silent.
 - `mascot.js`: Sello as SVG, UMD, global `Mascot`.
 - `journal.js`: the rules of a journal, with no DOM (cleaning, the timeline, what is next, stamps, sharing). `stamp.js`: the stamp drawings and the line icons.
-- `trips.js` (the shelf, a journal, a leg or stay, the forms, stamping), `notes.js` (notes and photos in IndexedDB), `share.js` (link, file, receiving), `passport.js`.
+- `trips.js` (the shelf, a journal, a leg or stay, the forms, stamping), `notes.js` (notes and photos in IndexedDB), `share.js` (link, file, the share card as an image through `kit/share.js`, receiving), `passport.js`.
 - `data/demo.json`: the example trip, with days counted from today.
 - `data/lines.json`: the mascot's lines. `data/news.json`: What's new for players.
 - `sw.js`, `manifest.webmanifest`, `icons/`: the installable app.
@@ -38,6 +38,7 @@ node scripts/test-browser.mjs    # real Chrome: intro, languages, a journal, not
 node scripts/test-phone.mjs      # emulated iPhone and Android: every screen by touch, install help, safe areas, standalone,
                                  # sideways, bigger text, updates and offline. With a URL: a smoke check of the live app
 ```
+Every screen is checked at 360×640 (the smallest supported screen; 640×360 sideways), 390×844, 412×915 and 844×390, light and dark, and with bigger text.
 CI (`.github/workflows/test.yml`, the same file in every RV Labs app) runs the kit check and `npm test` in headless Chrome on every push.
 What only a real phone can confirm: [PHONE-CHECK.md](PHONE-CHECK.md).
 
@@ -47,6 +48,8 @@ What only a real phone can confirm: [PHONE-CHECK.md](PHONE-CHECK.md).
 node scripts/sync.mjs ../bitacora     # copies kit/ and says what is left (a new file for SHELL in sw.js)
 node scripts/audit.mjs ../bitacora    # the app against the RV Labs conventions
 ```
+`.github/workflows/kit-update.yml` (the skeleton's) does this by itself every day for a newer kit of the same major version: it syncs it, bumps the patch version, runs `npm test` and publishes only if it passes.
+
 The costumes' anchors are in `app.json` `costume`; after changing them or the mascot, look at the contact sheet:
 `node kit/tools/costumes.mjs --out /tmp/costumes.png` (every season and pose, light and dark).
 
@@ -55,6 +58,7 @@ The costumes' anchors are in `app.json` `costume`; after changing them or the ma
 npm run icons    # icons/ and docs/mascot.svg from mascot.js (--svg-only skips the PNGs)
 npm run og       # icons/og.png, the link preview, from <title> and og:description
 npm run shots    # docs/phones.png: screenshots at 390×844, framed (scripts/frame.mjs)
+npm run speech   # records Sello's Spanish lines again after one changes (Piper; npm test fails until it is done)
 ```
 
 

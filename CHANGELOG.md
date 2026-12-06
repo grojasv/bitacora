@@ -2,6 +2,17 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.4.2] - 2026-12-06
+### Fixed
+- On a small phone or with bigger text, the "+ Stay" button of a journal ("+ ALOJAMIENTO", "+ ALLOTJAMENT") no longer spills out of its box: two buttons side by side stand one above the other when their words do not fit. The journal's tabs no longer break a word in two ("COMPART / IR"). The browser test now checks that the words of every button, chip and tab stay inside it and whole, in Spanish and in Catalan.
+- Bigger targets for a finger: the sound button and the language switch are 42 px tall, and Back, the "Check-out" rows of the plan, the Copy and Map chips, a note's delete button and the text links get a touch area of about 44 px, with the same look.
+- The sound button tells a screen reader the truth: it is called "Sound" and is now pressed while the sound is on (it said pressed while muted).
+- Headings in order: the first page has a heading (the app's name, for screen readers only), and a journal that arrives by link has one title, not two. Each cover in the journal form has its name on the choice itself.
+- In Catalan, both ends of a trip's dates are written the same way ("5 de des. – 10 de des. del 2026", not "… 10 de des del 2026"), on the shelf, the cover and the share card. The Catalan lines, the example trip and What's new use the typographic apostrophe like the rest of the app, and What's new calls Sello "he" in English everywhere.
+- The share card's text uses the kit's own invitation for apps that are not games (`app.json` `"share": { "invite": "made" }`, kit 1.3.1) instead of renaming the game one in `share.js`: the same words, "Made with Bitácora".
+- README and docs/DEVELOPMENT.md describe the app as it is: Sello's voice and tune, the share card, the 360 × 640 floor, the automatic kit updates and `npm run speech`. `docs/phones.png` is made again from this version, with Sello out of costume (`?season=none`).
+- Service worker cache `bitacora-0.4.2`.
+
 ## [0.4.1] - 2026-12-05
 ### Changed
 - **Kit 1.3.1** (from 1.3.0), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).

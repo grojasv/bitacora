@@ -161,8 +161,9 @@
   function range(trip) {
     const s = Journal.span(trip);
     if (!s) return '';
-    const short = (d) => fmt(d, { day: 'numeric', month: 'short' });
-    return s.from === s.to ? dayYear(s.from) : `${short(s.from)} – ${dayYear(s.to)}`;
+    // Both ends written the same way (Catalan abbreviates with a dot: "5 de des. – 10 de des. del 2026").
+    const short = (d) => fmt(d, { day: 'numeric', month: 'short' }), long = (d) => fmt(d, { day: 'numeric', month: 'short', year: 'numeric' });
+    return s.from === s.to ? long(s.from) : `${short(s.from)} – ${long(s.to)}`;
   }
   const dayGap = (day, now, zone) => Math.round((Journal.at(day.slice(0, 10)) - Journal.at(Journal.dayOf(now, zone))) / 864e5); // days, counted where the item is
   const relDay = (day, now, zone) => { const n = dayGap(day, now, zone); return n <= 0 ? t('today') : n === 1 ? t('tomorrow') : t('inDays', { n }); };
@@ -370,7 +371,7 @@
     return `<h1 class="title">${esc(t(trip ? 'editTrip' : 'newTrip'))}</h1>
       <form class="form card" data-form="trip" data-id="${trip?.id || ''}">
         ${input('name', t('fTripName'), trip?.name, `type="text" maxlength="60" required autocomplete="off" placeholder="${esc(t('phTrip'))}"`)}
-        <fieldset class="f"><legend>${esc(t('fCover'))}</legend><div class="covers">${Array.from({ length: Journal.COVERS }, (_, i) => `<label><input type="radio" name="cover" value="${i}"${(trip?.cover || 0) === i ? ' checked' : ''}><span class="cover-${i}" aria-label="${esc(t('coverN', { n: i + 1 }))}"></span></label>`).join('')}</div></fieldset>
+        <fieldset class="f"><legend>${esc(t('fCover'))}</legend><div class="covers">${Array.from({ length: Journal.COVERS }, (_, i) => `<label><input type="radio" name="cover" value="${i}" aria-label="${esc(t('coverN', { n: i + 1 }))}"${(trip?.cover || 0) === i ? ' checked' : ''}><span class="cover-${i}"></span></label>`).join('')}</div></fieldset>
         <button class="btn block big" type="submit">${esc(t('save'))}</button>
       </form>
       ${trip ? `<p class="center"><button type="button" class="link" id="delTrip" data-act="delTrip" data-id="${trip.id}">${esc(t('delTrip'))}</button></p>` : ''}`;

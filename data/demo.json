@@ -25,7 +25,7 @@
       "ref": "K7QX2M",
       "notes": {
         "es": "Solo equipaje de mano. La tarjeta de embarque está en las notas.",
-        "ca": "Només equipatge de mà. La targeta d'embarcament és a les notes.",
+        "ca": "Només equipatge de mà. La targeta d’embarcament és a les notes.",
         "en": "Hand luggage only. The boarding pass is in the notes."
       },
       "depZone": "Europe/Madrid",
@@ -131,7 +131,7 @@
     {
       "text": {
         "es": "La estación de tren queda a diez minutos andando del riad.",
-        "ca": "L'estació de tren és a deu minuts a peu del riad.",
+        "ca": "L’estació de tren és a deu minuts a peu del riad.",
         "en": "The train station is a ten minute walk from the riad."
       }
     }

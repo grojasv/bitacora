@@ -71,6 +71,19 @@ async function fits(page, selectors, where) {
         if (r.left < -1 || r.right > W + 1) out.push(`${text} leaves the screen (${Math.round(r.left)} to ${Math.round(r.right)})`);
         const cs = getComputedStyle(e);
         if (e.scrollWidth > e.clientWidth + 1 && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis') out.push(`${text} is cut (${e.scrollWidth}px in ${e.clientWidth}px)`);
+        // A button or a tab: its words stay inside it (no spilling past its edge) and whole (never broken in the middle).
+        if (e.matches('.btn, .dividers a, .chip, .nav a')) {
+          const all = document.createRange(); all.selectNodeContents(e);
+          const c = all.getBoundingClientRect();
+          if (c.left < r.left - 1 || c.right > r.right + 1) out.push(`${text}: its words spill out (${Math.round(c.left)} to ${Math.round(c.right)} in ${Math.round(r.left)} to ${Math.round(r.right)})`);
+          const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            for (const m of n.data.matchAll(/\S+/g)) {
+              const w = document.createRange(); w.setStart(n, m.index); w.setEnd(n, m.index + m[0].length);
+              if (new Set([...w.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(`${text}: «${m[0]}» is broken across lines`);
+            }
+          }
+        }
       }
     }
     return out;
@@ -146,10 +159,16 @@ for (const o of runs) {
   await test('screens fit: hub, journal, leg, stay, forms, notes, sharing, passport, What\'s new, changelog', o, async (page) => {
     await hub(page);
     await fits(page, [...SHELL, '.hero', '.mascot', '.bubble', '.blank', '#newTrip', '[data-act=demo]', '.open-file', '#installBtn'], 'empty hub');
+    assert.equal(await page.locator('h1').count(), 1, 'the first page has one main heading');
     await clearOfNav(page, 'hub');
     await page.locator('[data-act=demo]').click();
     await page.locator('.plan').waitFor();
     await fits(page, [...SHELL, '.cover', '.cover-label', '.dividers a', '.day', '.ticket', '.tk-main b', '.tk-main small', '.tag', '.outrow', '#addLeg', '#addStay', '.toast'], 'journal');
+    await page.goto(`${URL_}#/trip`); // the journal again, in Catalan: "+ ALLOTJAMENT" and "COMPARTIR" are the longest words
+    await page.locator('.langs [data-lang=ca]').click();
+    await fits(page, ['.dividers a', '#addLeg', '#addStay'], 'journal in Catalan');
+    if (!o.text && o.width === 390 && !o.dark) assert.match(await page.locator('.cover-label p').innerText(), /^\d+ de \S+\. – \d+ de \S+\. del \d{4}$/, 'both ends of the dates written the same way in Catalan');
+    await page.locator('.langs [data-lang=es]').click();
     await clearOfNav(page, 'journal');
     await page.locator('.ticket').first().click();
     await page.locator('#stampBtn').click();
@@ -190,6 +209,7 @@ for (const o of runs) {
     await page.goto(link);
     await page.locator('#keepBtn').waitFor();
     await fits(page, [...SHELL, '.title', '.cover', '.lead', '#keepBtn'], 'a journal that arrived');
+    assert.equal(await page.locator('h1').count(), 1, 'a journal that arrived has one title');
     await page.goto(`${URL_}#/passport`);
     await page.locator('.stamps').waitFor();
     await fits(page, [...SHELL, '.title', '.day', '.stamps .stamp'], 'passport');
@@ -512,9 +532,11 @@ await test('shell: footer, What\'s new, mute, install help, mascot', {}, async (
   await page.locator('.news li').first().waitFor();
   await page.goto(URL_);
   assert.equal(await page.locator('.news-card').count(), 0, 'seen news leave the hub');
-  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'true');
+  // The button is called "Sound": a screen reader hears it pressed while the sound is on, not while it is off.
+  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'false', 'muted: Sound is not pressed');
   await page.locator('#muteBtn').click();
   assert.equal(await stored(page, 'mute'), false, 'one tap unmutes, saved');
+  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'true', 'sound on: Sound is pressed');
   await page.locator('#muteBtn').click();
   assert.equal(await stored(page, 'mute'), true);
   assert.ok(await page.locator('#installHelp').isHidden());

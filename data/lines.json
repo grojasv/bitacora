@@ -6,7 +6,7 @@
   },
   "poke": {
     "es": ["¡Cuidado, que mancho!", "¡Ay! Me has dejado sin tinta.", "Eso hace cosquillas en el mango."],
-    "ca": ["Compte, que taco!", "Ai! M'has deixat sense tinta.", "Això fa pessigolles al mànec."],
+    "ca": ["Compte, que taco!", "Ai! M’has deixat sense tinta.", "Això fa pessigolles al mànec."],
     "en": ["Careful, I leave marks!", "Ouch! You squeezed my ink out.", "That tickles my handle."]
   },
   "tripNew": {
@@ -16,7 +16,7 @@
   },
   "demo": {
     "es": ["Mira este viaje de ejemplo. Toca lo que quieras."],
-    "ca": ["Mira aquest viatge d'exemple. Toca el que vulguis."],
+    "ca": ["Mira aquest viatge d’exemple. Toca el que vulguis."],
     "en": ["Have a look at this example trip. Tap anything."]
   },
   "saved": {
@@ -46,7 +46,7 @@
   },
   "secret": {
     "es": ["¡Me has pillado! Bajo el mango guardo tinta dorada.", "Shhh. Soy el sello oficial de los secretos.", "Cinco toques, cinco sellos. ¡Esto merece un pasaporte nuevo!"],
-    "ca": ["M'has enxampat! Sota el mànec hi guardo tinta daurada.", "Xxt. Sóc el segell oficial dels secrets.", "Cinc tocs, cinc segells. Això mereix un passaport nou!"],
+    "ca": ["M’has enxampat! Sota el mànec hi guardo tinta daurada.", "Xxt. Sóc el segell oficial dels secrets.", "Cinc tocs, cinc segells. Això mereix un passaport nou!"],
     "en": ["You caught me! I keep golden ink under my handle.", "Shhh. I am the official stamp of secrets.", "Five taps, five stamps. This calls for a new passport!"]
   }
 }

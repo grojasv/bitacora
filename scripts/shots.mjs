@@ -27,7 +27,7 @@ const shot = async (name) => { await page.addStyleTag({ content: '.top { padding
 const quiet = () => page.locator('#toast').evaluate((e) => { e.hidden = true; });
 await page.goto(server.url); await page.locator('[data-act=demo]').click(); await page.locator('.plan').waitFor();
 await page.locator('.tag').first().click(); await page.locator('#stampBtn').click(); await page.waitForTimeout(1300); // a stamp on the stay
-await page.goto(`${server.url}?intro`); await page.waitForTimeout(3200); // the intro is over
+await page.goto(`${server.url}?intro&season=none`); await page.waitForTimeout(3200); // the intro is over; Sello as he is all year, not in today's costume
 await page.evaluate(() => { document.getElementById('bubble').textContent = 'Tickets, beds and phone numbers. All in the journal.'; });
 await shot('1-hub');
 await page.locator('.book').click(); await page.locator('.plan').waitFor(); await quiet();

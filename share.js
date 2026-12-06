@@ -45,8 +45,6 @@
     cardStamps: { es: '{n} sellos', ca: '{n} segells', en: '{n} stamps' },
     cardDone: { es: 'Viaje completo: todo sellado', ca: 'Viatge complet: tot segellat', en: 'Trip complete: every stop stamped' },
   });
-  // The text that goes with the card: Bitácora is not a game.
-  Kit.strings({ shPlay: { es: 'Hecho con {name}: {url}', ca: 'Fet amb {name}: {url}', en: 'Made with {name}: {url}' } });
 
   // ---------- sending ----------
   let link = '';
@@ -155,7 +153,7 @@
         arrived = trip;
         const have = !!App.trips.get(trip.id), n = (k) => trip.items.filter((i) => i.kind === k).length;
         view.innerHTML = `<h1 class="title">${esc(t('importTitle'))}</h1>
-          <header class="cover cover-${trip.cover}"><div class="cover-label"><h1>${esc(trip.name)}</h1>
+          <header class="cover cover-${trip.cover}"><div class="cover-label"><h2>${esc(trip.name)}</h2>
             <p>${esc(t('importCount', { legs: n('leg'), stays: n('stay'), notes: trip.notes.length }))}</p></div></header>
           ${have ? `<p class="lead">${esc(t('importHave'))}</p>` : ''}
           <div class="row"><button type="button" class="btn big block" id="keepBtn" data-act="keep">${esc(t(have ? 'importUpdate' : 'importKeep'))}</button></div>

@@ -20,8 +20,10 @@
 - **Everything asked for at a desk:** times, seat, gate, booking reference; for a stay, the phone, email and address one tap away.
 - **A stamp for every stop:** stamp a leg or a stay once it starts, and collect them in the passport.
 - **Notes and photos:** a door code, a meeting point, a picture of a ticket.
-- **Share a journal** with a link or a file, with no account and no server. Everything stays on the phones.
+- **Share a journal** with a link or a file, with no account and no server. Everything stays on the phones. Or show the trip as an image: its name, days, dates and route, with Sello (never a note or a photo).
 - **A copy of everything in one file:** journals, notes, photos and stamps, to keep or to move to a new phone.
+- **Sello talks and has his own little tune:** recorded lines in Spanish, the phone's voice for the rest, and a few soft sounds at the moments that matter (a save, a stamp, the last stamp of a trip). One button mutes it all.
+- **In Spanish, Catalan and English**, on any phone from 360 × 640 up, upright or sideways; it installs like an app and works with no signal.
 
 ## Run it locally
 

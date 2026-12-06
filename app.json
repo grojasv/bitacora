@@ -18,6 +18,7 @@
     "transpose": 2
   },
   "shelf": { "blurb": "Sello, a rubber stamp, keeps your flights, trains and stays on your phone, offline, and stamps every stop.", "color": "#7a2e1d" },
+  "share": { "invite": "made" },
   "backup": { "skip": ["lastVersion"] },
   "costume": {
     "into": ".mascot-body",
