@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" class="mascot-svg pose-cheer" role="img" aria-label="Sello"><g class="mascot-mark" fill="none" stroke="#a83a26" stroke-linecap="round"><ellipse cx="100" cy="207" rx="62" ry="8" stroke-width="4" stroke-dasharray="14 5"/><ellipse cx="100" cy="207" rx="44" ry="4.5" stroke-width="2.5"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 238 220" width="238" height="220" role="img" aria-label="Sello">
+<svg x="11.69" y="6.07" width="214.62" height="214.62" overflow="visible" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" class="mascot-svg pose-cheer" role="img" aria-label="Sello"><g class="mascot-mark" fill="none" stroke="#a83a26" stroke-linecap="round"><ellipse cx="100" cy="207" rx="62" ry="8" stroke-width="4" stroke-dasharray="14 5"/><ellipse cx="100" cy="207" rx="44" ry="4.5" stroke-width="2.5"/></g>
     <g class="mascot-body" transform="translate(0,-12)">
       <g class="mascot-arm mascot-arm-l">
       <path d="M40,142 Q22,126 20,100" fill="none" stroke="#2b2118" stroke-width="6" stroke-linecap="round"/>
@@ -27,3 +28,4 @@
     </g>
     
     <polygon class="mascot-spark" points="24.0,51.0 27.3,58.7 35.0,62.0 27.3,65.3 24.0,73.0 20.7,65.3 13.0,62.0 20.7,58.7" fill="#e9b949" stroke="#2b2118" stroke-width="2.5" stroke-linejoin="round"/><polygon class="mascot-spark" points="178.0,47.0 180.7,53.3 187.0,56.0 180.7,58.7 178.0,65.0 175.3,58.7 169.0,56.0 175.3,53.3" fill="#e9b949" stroke="#2b2118" stroke-width="2.5" stroke-linejoin="round"/><polygon class="mascot-spark" points="186.0,143.0 188.1,147.9 193.0,150.0 188.1,152.1 186.0,157.0 183.9,152.1 179.0,150.0 183.9,147.9" fill="#e9b949" stroke="#2b2118" stroke-width="2.5" stroke-linejoin="round"/></svg>
+</svg>

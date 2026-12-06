@@ -7,7 +7,7 @@
   "description": "Bitácora guarda en el teléfono lo importante de tu viaje (vuelos, trenes, alojamientos y sus teléfonos) para consultarlo sin conexión, con Sello y sus sellos.",
   "langs": ["es", "ca", "en"],
   "lang": "es",
-  "colors": { "light": "#f3e7cc", "dark": "#1d1510", "theme": "#7a2e1d", "background": "#f3e7cc", "og": "#7a2e1d", "ogInk": "#f6ead0", "icon": "#7a2e1d" },
+  "colors": { "light": "#f3e7cc", "dark": "#1d1510", "theme": "#7a2e1d", "background": "#f3e7cc", "og": "#7a2e1d", "ogInk": "#f6ead0", "icon": "#7a2e1d", "ink": "#2b2118" },
   "url": "https://grojasv.github.io/bitacora/",
   "repo": "https://github.com/grojasv/bitacora",
   "prefix": "bitacora",
