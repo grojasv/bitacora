@@ -134,6 +134,13 @@
         "ca": "L’estació de tren és a deu minuts a peu del riad.",
         "en": "The train station is a ten minute walk from the riad."
       }
+    },
+    {
+      "text": {
+        "es": "Tarjeta de embarque del SL 3427 a Marrakech: localizador K7QX2M, asiento 14C, embarque a las nueve, puerta 12.",
+        "ca": "Targeta d’embarcament del SL 3427 a Marràqueix: localitzador K7QX2M, seient 14C, embarcament a les nou, porta 12.",
+        "en": "Boarding pass for SL 3427 to Marrakesh: booking K7QX2M, seat 14C, boarding at nine, gate 12."
+      }
     }
   ]
 }

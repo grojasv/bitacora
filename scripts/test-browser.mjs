@@ -410,12 +410,13 @@ await test('notes: text, a photo kept on the phone, zoom, an empty note is refus
   await demo(page);
   await page.locator('.dividers a').nth(1).click();
   await page.locator('.note-form').waitFor();
-  assert.equal(await page.locator('.scrap').count(), 2, 'the example trip has two notes');
+  assert.equal(await page.locator('.scrap').count(), 3, 'the example trip has three notes, the boarding pass among them');
+  assert.match(await page.locator('.scrap').first().innerText(), /Tarjeta de embarque del SL 3427/, 'the boarding pass the first flight points to is on top');
   await page.locator('#noteSave').click();
   assert.match(await page.locator('#toast').innerText(), /Escribe algo/);
   await page.locator('textarea[name=text]').fill('Wifi: tinta2026');
   await page.locator('#noteSave').click();
-  await page.waitForFunction(() => document.querySelectorAll('.scrap').length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('.scrap').length === 4);
   assert.match(await page.locator('.scrap').first().innerText(), /Wifi: tinta2026/, 'the newest note is on top');
   await page.locator('#photoInput').setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: PNG });
   assert.match(await page.locator('#photoPick').innerText(), /Foto lista/i);
@@ -424,7 +425,7 @@ await test('notes: text, a photo kept on the phone, zoom, an empty note is refus
   const note = (await trips(page))[0].notes.at(-1);
   assert.ok(note.photo && !note.text, 'the note keeps only the photo\'s id');
   assert.ok(!JSON.stringify(await trips(page)).includes('data:image'), 'the picture itself is not in localStorage');
-  assert.match(await page.locator('.dividers a').nth(1).innerText(), /\(4\)/);
+  assert.match(await page.locator('.dividers a').nth(1).innerText(), /\(5\)/);
   await page.reload();
   await page.locator('.polaroid img[src^="blob:"]').waitFor(); // still there after a reload
   assert.ok(await page.locator('.polaroid img').evaluate((img) => img.decode().then(() => img.naturalWidth > 0)), 'the photo is a real picture');
@@ -435,6 +436,19 @@ await test('notes: text, a photo kept on the phone, zoom, an empty note is refus
   await del.click(); await del.click();
   await page.waitForFunction(() => !document.querySelector('.polaroid'));
   assert.equal(await page.evaluate((id) => new Promise((ok) => { const r = indexedDB.open(id, 1); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').count(); q.onsuccess = () => ok(q.result); }; }), STORE), 0, 'the photo is deleted with its note');
+});
+
+// An example trip kept before the boarding-pass note was added stays exactly as it was: the example is copied once, never re-merged.
+const OLD_DEMO = { id: 'demo-old1', name: 'Marruecos en tren', cover: 0, items: [], notes: [
+  { id: 'n1', text: 'Punto de encuentro en Fez: la puerta azul, Bab Bou Jeloud, a las seis.', photo: '', day: '2026-03-10' },
+  { id: 'n2', text: 'La estación de tren queda a diez minutos andando del riad.', photo: '', day: '2026-03-10' }] };
+await test('notes: an example trip kept from before keeps its own two notes', { setup: { trips: [OLD_DEMO], last: 'demo-old1' } }, async (page) => {
+  await hub(page);
+  await page.goto(`${URL_}#/trip/demo-old1/notes`);
+  await page.locator('.note-form').waitFor();
+  assert.equal(await page.locator('.scrap').count(), 2);
+  assert.doesNotMatch(await page.locator('#view').innerText(), /Tarjeta de embarque/);
+  assert.deepEqual(await trips(page), [OLD_DEMO], 'the saved journal is not touched');
 });
 
 // ---------- sharing between two phones ----------
@@ -450,7 +464,7 @@ await test('share: a link carries the plan to another phone; sharing again updat
   const errors = []; other.on('pageerror', (e) => errors.push(e.message));
   await other.addInitScript((id) => localStorage.setItem(`${id}.mute`, 'true'), STORE);
   await other.goto(link);
-  assert.match(await other.locator('.cover').innerText(), /Marruecos en tren[\s\S]*3 legs · 2 stays · 2 notes/);
+  assert.match(await other.locator('.cover').innerText(), /Marruecos en tren[\s\S]*3 legs · 2 stays · 3 notes/);
   assert.equal(await other.evaluate(() => document.documentElement.classList.contains('kit-intro')), false, 'no intro in front of a journal that arrived');
   await other.locator('#keepBtn').click();
   await other.locator('.plan').waitFor();
@@ -675,7 +689,7 @@ await test('Your data: the example trip and edits, a photo and a stamp: export, 
   await page.locator('.kit-bk-confirm').waitFor();
   const facts = await page.locator('.kit-bk-facts').innerText();
   assert.match(facts, /Journals: 1 · legs: 4 · stays: 2/);
-  assert.match(facts, /Notes: 3 · with a photo: 1/);
+  assert.match(facts, /Notes: 4 · with a photo: 1/);
   assert.match(facts, /Stamps: 1/);
   await page.locator('.kit-bk-no').click(); // no: the phone is left as it was
   assert.equal(await trips(page), null);

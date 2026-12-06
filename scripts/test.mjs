@@ -231,6 +231,17 @@ await test('demo: always under way today, in every language, with fresh ids each
   assert.notEqual(J.demo(demoData, now).id, J.demo(demoData, now).id);
   assert.deepEqual(J.span(J.demo(demoData, at('2026-03-01T12:00'))), { from: '2026-02-28', to: '2026-03-05' }, 'days roll over a month end');
 });
+await test('demo: the boarding pass the first flight points to is in the notes, in every language', () => {
+  const PASS = { es: 'tarjeta de embarque', ca: 'targeta d’embarcament', en: 'boarding pass' };
+  for (const l of ['es', 'ca', 'en']) {
+    const t = J.demo(demoData, at('2026-03-10T12:00'), (o) => (typeof o === 'string' ? o : o[l]));
+    const flight = t.items.find((i) => i.kind === 'leg' && i.mode === 'flight');
+    assert.ok(flight.notes.toLowerCase().includes(PASS[l]), `${l}: the first flight mentions the boarding pass`);
+    const note = t.notes.find((n) => n.text.toLowerCase().includes(PASS[l]));
+    assert.ok(note, `${l}: a note holds the boarding pass`);
+    assert.ok(note.text.includes(flight.code) && note.text.includes(flight.seat), `${l}: it is that flight's pass (${flight.code}, ${flight.seat})`);
+  }
+});
 
 // ---------- the ink ----------
 await test('stamp svg: the same id gives the same stamp, text is escaped, ids on one page never clash', () => {

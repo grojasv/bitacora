@@ -128,7 +128,7 @@ async function journey(page, where) {
   await page.locator('.note-form').waitFor();
   await page.locator('textarea[name=text]').fill('Wifi: tinta');
   await tap(page, '#noteSave');
-  await page.waitForFunction(() => document.querySelectorAll('.scrap').length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('.scrap').length === 4);
   await fits(page, [...SHELL, '.note-form', '#photoPick', '#noteSave', '.scrap'], `${where}: notes`);
   await tap(page, '.dividers a:nth-child(3)');
   await page.waitForFunction(() => document.getElementById('shareLink')?.value.includes('#/import/'));

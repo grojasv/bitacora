@@ -2,6 +2,12 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.4.4] - 2026-12-06
+### Fixed
+- The example trip's first flight says its boarding pass is in the notes, and now it is: the example has a third note with the pass for SL 3427 (booking, seat, boarding time and gate), in Spanish, Catalan and English, on top of the notes. An example trip already kept on a phone is not changed. A test checks the note is there in every language and that an older example keeps its own notes.
+- `app.json` `shelf.blurb` matches the RV Labs website's text again (it adds "Share a journal with a link, no account needed.").
+- Service worker cache `bitacora-0.4.4`.
+
 ## [0.4.3] - 2026-12-06
 ### Changed
 - **Kit 1.3.2** (from 1.3.1), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).
