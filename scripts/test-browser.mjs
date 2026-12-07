@@ -887,7 +887,7 @@ await test('share card: a journal\'s card is a PNG of 1080 × 1350 with Sello, i
   for (const bit of ['Marruecos en tren', 'días', 'Palma (PMI) → Marrakech (RAK)', 'trayectos', 'alojamiento']) assert.ok(all.includes(bit), `«${bit}» is on the card: ${all}`);
   assert.ok(!/equipaje|puerta azul/.test(r.text + all), 'no note goes on the card');
   assert.match(r.text, /^Marruecos en tren: \d+ días\n/);
-  assert.match(r.text, /\nHecho con Bitácora: https:\/\/grojasv\.github\.io\/bitacora\/$/, 'the text with the address, not a game\'s words');
+  assert.match(r.text, /\nHecho con Bitácora: https:\/\/bitacora\.rvlabs\.app\/$/, 'the text with the address, not a game\'s words');
   assert.equal(r.name, 'marruecos-en-tren-bitacora.png');
 });
 // The longest realistic journal: the longest name the form takes, eight legs with the longest places, every stop stamped.
@@ -928,7 +928,7 @@ await test('share card: with no navigator.share (GitHub\'s Linux Chrome) Save do
   assert.match(await page.locator('.kit-sh-msg').innerText(), /Image saved and text copied/);
   const copied = await page.evaluate(() => window.__copied);
   assert.equal(copied.length, 1);
-  assert.match(copied[0], /^Morocco by train: \d+ days\n.+\nPalma \(PMI\) → Marrakesh \(RAK\) → Fez → Palma \(PMI\)\n3 legs · 2 stays\nMade with Bitácora: https:\/\/grojasv\.github\.io\/bitacora\/$/);
+  assert.match(copied[0], /^Morocco by train: \d+ days\n.+\nPalma \(PMI\) → Marrakesh \(RAK\) → Fez → Palma \(PMI\)\n3 legs · 2 stays\nMade with Bitácora: https:\/\/bitacora\.rvlabs\.app\/$/);
 });
 await test('share card: where the phone can share files, Share sends one PNG; a blank journal offers no card', {}, async (page) => {
   await page.addInitScript(() => {

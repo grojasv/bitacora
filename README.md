@@ -6,7 +6,7 @@
 <p align="center">A travel journal that keeps your flights, trains and stays on your phone, offline, with a stamp for every stop.</p>
 
 <p align="center">
-  <a href="https://grojasv.github.io/bitacora/"><b>▶ Play</b></a>
+  <a href="https://bitacora.rvlabs.app/"><b>▶ Play</b></a>
   &nbsp;·&nbsp; ES · CA · EN
   &nbsp;·&nbsp; installs on your phone
 </p>

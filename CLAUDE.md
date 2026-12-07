@@ -1,7 +1,7 @@
 # Bitácora: project rules
 
 An offline travel journal: the key points of a trip (flights, trains, stays and how to reach them) kept on the phone, with a stamp for every stop.
-It looks like an old journal. Sello, a rubber stamp with a face, is the mascot, with voice and soft sounds. Plain HTML/CSS/JS, no build step, GitHub Pages under `/bitacora/`
+It looks like an old journal. Sello, a rubber stamp with a face, is the mascot, with voice and soft sounds. Plain HTML/CSS/JS, no build step, served from the root of its own subdomain, `https://bitacora.rvlabs.app/` (GitHub Pages, `CNAME`)
 (relative paths only). The plan, decisions and data formats are in `SPEC.md`; the shared rules are in the [RV Labs conventions](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/CONVENTIONS.md).
 
 ## The RV Labs kit

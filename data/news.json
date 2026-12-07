@@ -1,5 +1,16 @@
 [
   {
+    "id": 7,
+    "version": "0.5.2",
+    "date": "2026-12-07",
+    "emoji": "🏠",
+    "text": {
+      "es": "Bitácora tiene una dirección nueva: bitacora.rvlabs.app. Si la tienes instalada, instálala otra vez desde allí; la dirección antigua te lleva a la nueva.",
+      "ca": "Bitácora té una adreça nova: bitacora.rvlabs.app. Si la tens instal·lada, torna-la a instal·lar des d’allà; l’adreça antiga et porta a la nova.",
+      "en": "Bitácora has a new address: bitacora.rvlabs.app. If you installed it, install it again from there; the old address takes you to the new one."
+    }
+  },
+  {
     "id": 6,
     "version": "0.5.1",
     "date": "2026-12-07",

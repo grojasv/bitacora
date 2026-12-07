@@ -16,7 +16,7 @@ the flight card with a seal, and the example trip to Morocco.
 | Topic | Decision |
 |---|---|
 | Audience | Anyone who travels. No accounts; all data stays on the phone. |
-| Repo | `grojasv/bitacora` → `https://grojasv.github.io/bitacora/`. Local only until Guille has looked at it (2026-12-05). |
+| Repo | `grojasv/bitacora` → `https://bitacora.rvlabs.app/`. Local only until Guille has looked at it (2026-12-05). |
 | Languages | ES / CA / EN, choice remembered. **ES is the source.** What the traveller writes is never translated. |
 | Mascot | **Sello**, a wooden rubber stamp with a face: round knob, brass band, oxblood rubber pad. Poses: idle, cheer (jumps and leaves its mark), think, oops (an ink blot). Chosen 2026-12-05. |
 | Style | An old journal: aged paper with ruled lines, sepia ink, an oxblood leather cover, a serif for titles and a typewriter face for what is printed on a ticket. Dark is the cover by lamplight. System fonts only. |
