@@ -1008,6 +1008,137 @@ await test('updates: a form with unsaved input holds the reload until it is left
   bumped = false;
 });
 
+// ---------- the language switch (kit 1.5): the kit builds it, CA · ES · EN, 44 × 44 to tap, the app sets only its look ----------
+// Each button's tap area (the button and its ::after), as a rectangle on the screen.
+const LANG_HITS = () => [...document.querySelectorAll('.langs [data-lang]')].map((b) => {
+  const r = b.getBoundingClientRect(), a = getComputedStyle(b, '::after'), bw = getComputedStyle(b);
+  const px = (v) => parseFloat(v) || 0;
+  const pad = { l: r.left + px(bw.borderLeftWidth), t: r.top + px(bw.borderTopWidth), r: r.right - px(bw.borderRightWidth), b: r.bottom - px(bw.borderBottomWidth) };
+  const hit = a.position === 'absolute' ? { l: pad.l + px(a.left), t: pad.t + px(a.top), r: pad.r - px(a.right), b: pad.b - px(a.bottom) } : { l: r.left, t: r.top, r: r.right, b: r.bottom };
+  const x = { l: Math.min(hit.l, r.left), t: Math.min(hit.t, r.top), r: Math.max(hit.r, r.right), b: Math.max(hit.b, r.bottom) };
+  const n = (v) => Math.round(v * 100) / 100;
+  return { lang: b.dataset.lang, w: n(x.r - x.l), h: n(x.b - x.t), box: [n(r.width), n(r.height)], ...x };
+});
+async function langSwitch(page, where, oneLine = true) { // oneLine: up to 130 % text the top bar keeps one line (at 160 % it may wrap, as it always did)
+  const s = await page.evaluate(() => {
+    const g = document.querySelector('.langs');
+    return {
+      order: [...g.querySelectorAll('button')].map((b) => b.dataset.lang),
+      attrs: [...g.querySelectorAll('button')].map((b) => [b.type, b.getAttribute('lang'), b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.classList.contains('active')]),
+      group: [g.classList.contains('kit-langs'), g.getAttribute('role'), g.getAttribute('aria-label')],
+      widths: [...g.querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().width)),
+    };
+  });
+  assert.deepEqual(s.order, ['ca', 'es', 'en'], `${where}: CA, ES, EN`);
+  const cur = await page.evaluate(() => document.documentElement.lang);
+  assert.deepEqual(s.attrs, [['button', 'ca', 'Català', String(cur === 'ca'), cur === 'ca'], ['button', 'es', 'Español', String(cur === 'es'), cur === 'es'], ['button', 'en', 'English', String(cur === 'en'), cur === 'en']], where);
+  assert.deepEqual(s.group.slice(0, 2), [true, 'group'], where);
+  assert.equal(s.group[2], { es: 'Idioma', ca: 'Idioma', en: 'Language' }[cur], `${where}: the group's label in the current language`);
+  assert.equal(new Set(s.widths).size, 1, `${where}: every button the same width (${s.widths})`);
+  const hits = await page.evaluate(LANG_HITS);
+  for (const h of hits) assert.ok(h.w >= 43.99 && h.h >= 43.99, `${where}: ${h.lang} takes a tap of ${h.w}×${h.h} (drawn ${h.box.join('×')})`);
+  for (let i = 1; i < hits.length; i++) assert.ok(hits[i].l >= hits[i - 1].r - 0.5, `${where}: the tap areas of ${hits[i - 1].lang} and ${hits[i].lang} overlap`);
+  const own = await page.evaluate((hs) => hs.every((h) => [0.05, 0.5, 0.95].every((fx) => [0.05, 0.5, 0.95].every((fy) => {
+    const e = document.elementFromPoint(h.l + (h.r - h.l) * fx, h.t + (h.b - h.t) * fy);
+    return e && e.closest('[data-lang]')?.dataset.lang === h.lang;
+  }))), hits);
+  assert.ok(own, `${where}: every point of each tap area is its own button's`);
+  // The top bar, on one line: nothing leaves the screen, nothing overlaps.
+  const bar = await page.evaluate(() => {
+    const W = innerWidth, els = ['.brand', '#muteBtn', '.langs'].map((q) => document.querySelector(q).getBoundingClientRect());
+    const cross = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    return { out: els.some((r) => r.left < -0.5 || r.right > W + 0.5), overlap: cross(els[1], els[2]) || cross(els[0], els[1]) || cross(els[0], els[2]), page: document.documentElement.scrollWidth - W, oneLine: Math.abs(els[0].top + els[0].height / 2 - (els[2].top + els[2].height / 2)) < 4 };
+  });
+  assert.deepEqual(bar, { out: false, overlap: false, page: 0, oneLine: oneLine || bar.oneLine }, `${where}: the top bar fits${oneLine ? " on one line" : ""}`);
+}
+for (const [width, height, text, dark] of [[360, 640, 100, false], [360, 640, 130, true], [390, 844, 100, true], [390, 844, 160, false]]) {
+  await test('language switch (kit 1.5): CA · ES · EN, the same width, 44 × 44 to tap with no overlap, the top bar fits', { width, height, text, dark }, async (page) => {
+    await hub(page);
+    await langSwitch(page, 'Spanish', text <= 130);
+    await page.locator('.langs [data-lang=en]').click();
+    await langSwitch(page, 'English', text <= 130);
+  });
+}
+await test('language switch (kit 1.5): the journal\'s look, a joined pill with a thin ink outline in the typewriter\'s letters', { width: 360, height: 640 }, async (page) => {
+  await hub(page);
+  const look = await page.evaluate(() => {
+    const g = document.querySelector('.langs'), es = document.querySelector('.langs [data-lang=es]'), cs = getComputedStyle(es);
+    return { joined: g.classList.contains('kit-langs-joined'), border: cs.borderTopWidth, group: getComputedStyle(g).borderTopWidth, font: /Typewriter|Courier/.test(cs.fontFamily), tracking: cs.letterSpacing !== 'normal' };
+  });
+  // 1.5px, which Chrome draws as 1px on a screen of one device pixel per CSS pixel: thinner than the kit's 2px either way
+  assert.deepEqual([look.joined, look.border, ['1px', '1.5px'].includes(look.group), look.font, look.tracking], [true, '0px', true, true, true], JSON.stringify(look));
+});
+// The first open (kit 1.5): the phone's languages in order; the first that is CA, ES or EN wins; none: English.
+for (const [phone, want, home] of [[['fr-FR'], 'en', 'home'], [['fr', 'es-MX'], 'es', 'inicio'], [['de-DE', 'ca-ES', 'es-ES'], 'ca', 'inici'], [['en-GB', 'ca'], 'en', 'home']]) {
+  await test(`languages (kit 1.5): a first open on a phone set to ${phone.join(', ')} shows ${want.toUpperCase()}`, { width: 360, height: 640 }, async (page) => {
+    await page.addInitScript((l) => { Object.defineProperty(Navigator.prototype, 'languages', { get: () => l }); Object.defineProperty(Navigator.prototype, 'language', { get: () => l[0] }); }, phone);
+    await hub(page);
+    assert.equal(await page.evaluate(() => document.documentElement.lang), want);
+    assert.equal((await page.locator('.nav a').first().innerText()).trim().split('\n').pop().toLowerCase(), home);
+    assert.equal(await page.locator(`.langs [data-lang=${want}]`).getAttribute('aria-pressed'), 'true');
+    await page.reload();
+    await page.locator('.hero').waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.lang), want);
+  });
+}
+
+// ---------- the speech bubble (kit 1.5): the kit's .kit-bubble, its tail joined and on Sello's mouth ----------
+const ONE = '¡Sellado!', THREE = 'Cada parada merece su sello: guarda el billete, la dirección y cómo llegar, y no te pierdas nada.';
+const tailOf = (page) => page.evaluate(() => {
+  const b = document.getElementById('bubble'), cs = getComputedStyle(b);
+  const r = b.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(b);
+  const lines = new Set([...range.getClientRects()].map((q) => Math.round(q.top))).size;
+  const pe = (p) => { const s = getComputedStyle(b, p); return { content: s.content, x: parseFloat(s.left) + parseFloat(cs.borderLeftWidth), y: parseFloat(s.top) + parseFloat(cs.borderTopWidth), w: parseFloat(s.width), clip: s.clipPath, events: s.pointerEvents }; };
+  return { side: b.dataset.tail, width: r.width, height: r.height, lines, before: pe('::before'), after: pe('::after'), text: b.innerText };
+});
+for (const [width, height] of [[360, 640], [390, 844]]) await test('bubble (kit 1.5): the kit\'s, tail on the left, attached, at the same place for one line and three', { width, height }, async (page) => {
+  await hub(page);
+  assert.deepEqual(await page.evaluate(() => { const b = document.getElementById('bubble'); return [b.tagName, b.classList.contains('kit-bubble'), b.dataset.tail, b.closest('[aria-live]')?.id]; }), ['P', true, 'left', 'view']);
+  const seen = [];
+  for (const text of [ONE, THREE]) {
+    await page.evaluate((t) => { document.getElementById('bubble').textContent = t; }, text);
+    const t = await tailOf(page);
+    for (const p of ['before', 'after']) {
+      assert.equal(t[p].content, '""', `::${p} is drawn, with no text`);
+      assert.ok(t[p].w > 10 && t[p].clip.startsWith('polygon'), `::${p} is a triangle`);
+      assert.equal(t[p].events, 'none', `::${p} takes no taps`);
+    }
+    assert.equal(t.text, text, 'the bubble\'s text is only the line');
+    assert.ok(Math.abs(t.before.x) < 0.75, `the tail sits on the left edge (${t.before.x.toFixed(2)})`);
+    seen.push({ at: t.before.y, lines: t.lines });
+  }
+  assert.equal(seen[0].lines, 1, `«${ONE}» takes one line`);
+  assert.ok(seen[1].lines >= 3, `the long line takes three lines or more (${seen[1].lines})`);
+  assert.ok(Math.abs(seen[0].at - seen[1].at) < 0.5, `the tail stays put from one line to three (${seen[0].at} → ${seen[1].at})`);
+});
+for (const [width, height, season] of [[360, 640, 'none'], [390, 844, 'none'], [390, 844, 'christmas'], [360, 640, 'christmas']]) {
+  await test(`bubble (kit 1.5): the tail points at Sello's mouth (${season})`, { width, height, motion: 'reduce' }, async (page) => {
+    await hub(page, `${URL_}?season=${season}`);
+    for (const text of [ONE, THREE]) {
+      await page.evaluate((t) => { document.getElementById('bubble').textContent = t; }, text);
+      const { tail, mouth, gap } = await page.evaluate(() => {
+        const b = document.getElementById('bubble'), r = b.getBoundingClientRect(), s = getComputedStyle(b, '::before');
+        const m = document.querySelector('#heroMascot .mascot-mouth').getBoundingClientRect(), svg = document.querySelector('#heroMascot svg').getBoundingClientRect();
+        return { tail: r.top + parseFloat(s.top) + parseFloat(getComputedStyle(b).borderTopWidth), mouth: m.top + m.height / 2, gap: r.left - svg.right };
+      });
+      assert.ok(Math.abs(tail - mouth) <= 8, `«${text.slice(0, 12)}»: the tail is at ${tail.toFixed(1)}, Sello's mouth at ${mouth.toFixed(1)}`);
+      assert.ok(gap >= 12, `the bubble leaves the tail its room beside Sello (${gap.toFixed(1)}px)`);
+    }
+  });
+}
+for (const [width, height, text, dark] of [[360, 640, 130, false], [390, 844, 160, true]]) await test('bubble (kit 1.5): with large text the tail stays attached and the line fits', { width, height, text, dark }, async (page) => {
+  await hub(page);
+  await page.evaluate((t) => { document.getElementById('bubble').textContent = t; }, THREE);
+  const t = await tailOf(page);
+  assert.ok(Math.abs(t.before.x) < 0.75 && t.before.y > 0 && t.before.y < t.height, 'the tail is on the left edge, inside its height');
+  await fits(page, ['.hero', '.bubble'], 'the hub with a long line');
+});
+await test('bubble (kit 1.5): a tap on Sello pops the kit\'s bubble', {}, async (page) => {
+  await hub(page);
+  await page.locator('#heroMascot').click();
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('bubble')).animationName), 'kit-bubble-pop', 'a new line pops');
+});
+
 await browser.close();
 await server.close();
 console.log(`test-browser: ${passed} passed${failed ? `, ${failed} FAILED` : ''}`);

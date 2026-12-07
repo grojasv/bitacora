@@ -20,6 +20,7 @@
   --grid: rgb(90 60 30 / 9%);
   --bar: rgb(243 231 204 / 95%);
   --pop: 0 1px 0 rgb(43 33 24 / 30%), 1px 3px 7px rgb(43 33 24 / 16%);
+  --pop-drop: drop-shadow(1px 3px 3.5px rgb(43 33 24 / 24%)); /* --pop as a filter (the speech bubble, whose tail must have it too) */
   --halo: none;          /* around the mascot: needed on a dark background, where the ink outline disappears */
   --ink-0: #8a2a1c; --ink-1: #27496d; --ink-2: #2f6b4a; --ink-3: #5b3a7a; --ink-4: #3d3530; --ink-5: #9a4f14; /* stamp inks */
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
@@ -35,6 +36,7 @@
     --brand: #e3a75f; --on-brand: #1d1510; --gold: #dba94a; --blue: #8fb0d6; --green: #8fc0a0;
     --grid: rgb(240 226 196 / 5%); --bar: rgb(29 21 16 / 95%);
     --pop: 0 1px 0 rgb(0 0 0 / 60%), 1px 3px 8px rgb(0 0 0 / 45%);
+    --pop-drop: drop-shadow(1px 3px 4px rgb(0 0 0 / 55%));
     --halo: var(--kit-rim);
     --ink-0: #e58470; --ink-1: #8ab2e6; --ink-2: #7fc79c; --ink-3: #bfa0e8; --ink-4: #d2c6b0; --ink-5: #e6a35c;
   }
@@ -44,6 +46,7 @@
   --brand: #e3a75f; --on-brand: #1d1510; --gold: #dba94a; --blue: #8fb0d6; --green: #8fc0a0;
   --grid: rgb(240 226 196 / 5%); --bar: rgb(29 21 16 / 95%);
   --pop: 0 1px 0 rgb(0 0 0 / 60%), 1px 3px 8px rgb(0 0 0 / 45%);
+  --pop-drop: drop-shadow(1px 3px 4px rgb(0 0 0 / 55%));
   --halo: var(--kit-rim);
   --ink-0: #e58470; --ink-1: #8ab2e6; --ink-2: #7fc79c; --ink-3: #bfa0e8; --ink-4: #d2c6b0; --ink-5: #e6a35c;
 }
@@ -81,10 +84,11 @@ button, input, textarea { font: inherit; color: inherit; }
 .brand b { display: inline-block; font: 700 clamp(0.95rem, 4.6vw, 1.15rem)/1 var(--type); text-transform: uppercase; letter-spacing: 0.16em; color: var(--ink-0);
   border: 2.5px solid currentColor; border-radius: 5px; padding: 6px 8px 5px 10px; transform: rotate(-2.5deg); outline: 1px solid currentColor; outline-offset: -5px; }
 .icon-btn { border: 1.5px solid var(--edge); background: var(--card); border-radius: 999px; width: 42px; height: 42px; flex: none; font-size: 1.05rem; box-shadow: var(--pop); cursor: pointer; padding: 0; }
-.langs { display: flex; flex: none; border: 1.5px solid var(--edge); border-radius: 999px; overflow: hidden; background: var(--card); box-shadow: var(--pop); }
-.langs button { border: 0; background: none; padding: 0 9px; min-width: 38px; min-height: 42px; font: 700 0.74rem/1 var(--type); letter-spacing: 0.06em; cursor: pointer; }
-.langs button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); }
-@media (max-width: 380px) { .brand span { display: none; } .langs button { padding: 0 7px; min-width: 36px; } .brand b { letter-spacing: 0.1em; } }
+/* the language switch is the kit's (kit.css .kit-langs): a joined pill in the typewriter's letters, the current one in oxblood */
+.langs { flex: none; --kit-langs-edge-width: 1.5px; --kit-langs-shadow: var(--pop); --kit-langs-font: var(--type); --kit-langs-weight: 700;
+  --kit-langs-size: 0.74rem; --kit-langs-tracking: 0.06em; }
+/* at 360 px with large text the stamped name stops growing at 17px, so the name, the sound and the kit's 44 px language taps stay on one line */
+@media (max-width: 380px) { .brand span { display: none; } .brand b { letter-spacing: 0.1em; font-size: min(clamp(0.95rem, 4.6vw, 1.15rem), 17px); } }
 
 /* ---------- common pieces ---------- */
 .card { display: block; background: var(--card); border: 1.5px solid var(--edge); border-radius: 6px; box-shadow: var(--pop); padding: 14px; text-decoration: none; }
@@ -119,16 +123,20 @@ button, input, textarea { font: inherit; color: inherit; }
 .prose code { background: var(--bg); border-radius: 4px; padding: 0 4px; font-size: 0.84em; }
 
 /* ---------- hub: the mascot and its bubble ---------- */
-.hero { display: flex; align-items: center; gap: clamp(8px, 2.5vw, 16px); margin: clamp(4px, 2dvh, 16px) 0 clamp(10px, 2.5dvh, 18px); }
-.mascot { flex: 0 0 clamp(104px, 34vw, 168px); border: 0; background: none; padding: 0; cursor: pointer; filter: var(--halo); }
+/* The bubble is the kit's (kit.css .kit-bubble), its tail on Sello's mouth. The hero is a grid whose middle row runs from his mouth
+   (--mouth: 35 % of his width above his feet, y ≈ 150 of 220 in mascot.js) to his feet: the bubble starts there, raised by --kit-tail-at,
+   so the tail stays on the mouth with one line or three, bare or in a hat (a hat's room moves his top, not his feet). */
+.hero { --sello: clamp(104px, 34vw, 168px); --mouth: calc(var(--sello) * 0.35);
+  display: grid; grid-template-columns: var(--sello) minmax(0, 1fr); grid-template-rows: auto var(--mouth) auto; align-items: start;
+  column-gap: clamp(13px, 3vw, 18px); margin: clamp(4px, 2dvh, 16px) 0 clamp(10px, 2.5dvh, 18px); }
+.mascot { grid-row: 1 / 3; align-self: end; width: 100%; border: 0; background: none; padding: 0; cursor: pointer; filter: var(--halo); }
 .mascot svg { display: block; width: 100%; height: auto; overflow: visible; }
 /* A seasonal hat (kit/season.js) rises above Sello's knob: the kit measures how far, so it never touches the header (0 when he is bare). */
 .hero .mascot { padding-top: var(--kit-hat-room-px, 0px); }
-.bubble { position: relative; flex: 1; min-width: 0; margin: 0; background: var(--card); border: 1.5px solid var(--edge); border-radius: 6px; box-shadow: var(--pop);
-  padding: 12px 14px; font-style: italic; font-size: clamp(1rem, 4.3vw, 1.18rem); line-height: 1.3; }
-.bubble::before { content: ""; position: absolute; left: -8px; top: calc(50% - 7px); width: 13px; height: 13px; background: var(--card);
-  border-left: 1.5px solid var(--edge); border-bottom: 1.5px solid var(--edge); transform: rotate(45deg); }
-.bubble.pop { animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+/* a paper label: a thin ink outline and small corners (with a 6px radius the tail keeps 18px from a corner) */
+.bubble { grid-row: 2 / 4; margin-top: calc(-1 * var(--kit-tail-at)); --kit-tail-at: 26px;
+  --kit-bubble-edge-width: 1.5px; --kit-bubble-radius: 6px; --kit-bubble-shadow: var(--pop-drop); --kit-bubble-pad-y: 12px; --kit-bubble-pad-x: 14px;
+  font-style: italic; font-size: clamp(1rem, 4.3vw, 1.18rem); line-height: 1.3; }
 .news-card { margin-bottom: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 /* the mascot's life: it bobs, blinks, and talks while the voice speaks */
@@ -344,9 +352,8 @@ p.stamp-area { font-style: italic; font-size: 0.92rem; }
 /* ---------- short screens: the floor (360×640) and an iPhone SE as an installed app (up to 700 px tall) ---------- */
 @media (max-height: 700px) {
   .top { padding-bottom: 4px; }
-  .hero { margin: 2px 0 10px; }
-  .mascot { flex-basis: clamp(88px, 26vw, 116px); }
-  .bubble { padding: 9px 11px; font-size: 0.98rem; }
+  .hero { --sello: clamp(88px, 26vw, 116px); margin: 2px 0 10px; }
+  .bubble { --kit-bubble-pad-y: 9px; --kit-bubble-pad-x: 11px; --kit-tail-at: 22px; font-size: 0.98rem; }
   .title { font-size: 1.4rem; }
   .btn.big { min-height: 48px; }
   .sec { margin: 16px 0 8px; }
@@ -362,7 +369,6 @@ p.stamp-area { font-style: italic; font-size: 0.92rem; }
 @keyframes twinkle { to { transform: scale(0.7) rotate(20deg); } }
 @keyframes talk { to { transform: scaleY(0.55); } }
 @keyframes wiggle { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
-@keyframes pop { 0% { transform: scale(0.85); } 100% { transform: scale(1); } }
 @keyframes toast-in { from { transform: translate(-50%, 30px); opacity: 0; } }
 @keyframes drop-in { 0% { transform: translateY(-80dvh) rotate(-12deg); } 60% { transform: translateY(0) scale(1.08, 0.9); } 78% { transform: translateY(-14px) scale(0.97, 1.04); } 100% { transform: none; } }
 @keyframes letter-in { from { transform: scale(0) rotate(-14deg); opacity: 0; } }

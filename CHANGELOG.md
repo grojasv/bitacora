@@ -2,6 +2,16 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.5.1] - 2026-12-07
+### Changed
+- **Kit 1.5.0** (from 1.4.0): one language switch, one first-open rule and one speech bubble for every RV Labs app ([the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md)).
+- The language switch is the kit's: always CA · ES · EN, each a 44 × 44 tap. Bitácora only gives it its look through the `--kit-langs-*` tokens: the same joined pill with a 1.5 px ink outline, the typewriter letters with their spacing, the current one in oxblood (amber in the dark).
+- The first open follows the phone: the first of Catalan, Spanish or English in its language list, else English.
+- Sello's speech bubble is the kit's (`kit-bubble`, `data-tail="left"`), still a paper label (1.5 px outline, 6 px corners, the soft shadow, now on the tail too). Its tail is joined to the outline and points at Sello's mouth whether the line takes one line or three, bare or in a seasonal hat: the bubble no longer sits centred on him (where a long line moved the tail away from the mouth); it starts at his mouth and grows down.
+- At 360 px with 130 % text the stamped name stops growing at 17 px, so the top bar stays on one line with the kit's wider language taps.
+- `scripts/validate.mjs` checks the switch and the bubble with the kit's `langProblems` and `bubbleProblems`; new browser tests for the switch (order, labels, taps, the top bar at 360 px), the first open from the phone's languages, and the bubble (attached, the same place for one line and three, on Sello's mouth with and without the Christmas hat, large text).
+- Service worker cache `bitacora-0.5.1`.
+
 ## [0.5.0] - 2026-12-06
 ### Changed
 - **Kit 1.4.0** (from 1.3.2): the RV Labs family rules for mascots, icons and the name under the icon ([the skeleton's conventions, § 8](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/CONVENTIONS.md#8-the-mascot)).

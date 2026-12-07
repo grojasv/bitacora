@@ -1,5 +1,16 @@
 [
   {
+    "id": 6,
+    "version": "0.5.1",
+    "date": "2026-12-07",
+    "emoji": "💬",
+    "text": {
+      "es": "El bocadillo de Sello ahora sale de su boca, diga una línea o tres. El selector de idioma es el mismo en todas las apps de RV Labs: CA · ES · EN. Y la primera vez, Bitácora se abre en el idioma de tu móvil (catalán, español o inglés; si no, en inglés).",
+      "ca": "La bafarada d’en Sello ara li surt de la boca, digui una línia o tres. El selector d’idioma és el mateix a totes les apps de RV Labs: CA · ES · EN. I la primera vegada, Bitácora s’obre en l’idioma del teu mòbil (català, castellà o anglès; si no, en anglès).",
+      "en": "Sello’s speech bubble now comes from his mouth, whether he says one line or three. The language switch is the same in every RV Labs app: CA · ES · EN. And the first time, Bitácora opens in your phone’s language (Catalan, Spanish or English; otherwise English)."
+    }
+  },
+  {
     "id": 5,
     "version": "0.4.0",
     "date": "2026-12-05",

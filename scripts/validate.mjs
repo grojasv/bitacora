@@ -4,11 +4,14 @@
 // - every { es, ca, en } string in the app's scripts has all three languages
 // - one version in app.js, CHANGELOG.md and the service worker's cache name; one id for storage, intro and cache
 // - every file in the service worker's SHELL exists, and every file index.html loads is in SHELL
+// - the language switch and the speech bubble are the kit's (kit 1.5): the app sets only their tokens
 // - index.html has the tags in docs/CONVENTIONS.md, and icons/og.png is 1200 × 630
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { langProblems } from '../kit/tools/langs.mjs';
+import { bubbleProblems } from '../kit/tools/bubble.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => readFileSync(join(root, f), 'utf8');
@@ -137,6 +140,14 @@ for (const k of ['name', 'short_name', 'description', 'start_url', 'scope', 'dis
 if (manifest.start_url !== './' || manifest.scope !== './') err('manifest: start_url and scope must be "./"');
 for (const i of manifest.icons || []) if (!existsSync(join(root, i.src))) err(`manifest: ${i.src} does not exist`);
 if (!(manifest.icons || []).some((i) => i.purpose === 'maskable')) err('manifest: no maskable icon');
+
+// ---------- the language switch and the first open (kit 1.5): the kit's, the app sets only tokens ----------
+const ownOf = (ext) => readdirSync(root).filter((x) => x.endsWith(ext) && x !== 'sw.js').map(read).join('\n');
+for (const m of langProblems({ html, js: ownOf('.js'), css: ownOf('.css') })) err(`language switch: ${m}`);
+
+// ---------- the speech bubble (kit 1.5): the kit's .kit-bubble, the app sets only tokens ----------
+for (const m of bubbleProblems({ html, js: ownOf('.js'), css: ownOf('.css') })) err(`speech bubble: ${m}`);
+if (!/class="[^"]*\bkit-bubble\b[^"]*" data-tail="(?:left|right|top|bottom|none)"/.test(app)) err('app.js: the hub\'s bubble must be the kit\'s: <p class="… kit-bubble" data-tail="left|right|top|bottom|none">');
 
 if (errors.length) { console.error(errors.join('\n')); console.error(`\n${errors.length} problem(s)`); process.exit(1); }
 console.log(`validate: ok (version ${VERSION}, ${Object.keys(lines).length} line pools, ${news.length} news, ${shell.length} shell files)`);
