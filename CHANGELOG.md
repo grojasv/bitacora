@@ -2,6 +2,11 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.5.3] - 2026-12-07
+### Changed
+- **Kit 1.6.1** (from 1.5.1), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).
+- Service worker cache `bitacora-0.5.3`.
+
 ## [0.5.2] - 2026-12-07
 ### Changed
 - New address: https://bitacora.rvlabs.app/ (the old one redirects; data saved at the old address stays there). Kit 1.5.1.
