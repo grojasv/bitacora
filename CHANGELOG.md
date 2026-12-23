@@ -2,6 +2,11 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.5.5] - 2026-12-23
+### Fixed
+- Catalan: «Xit», not «Xxt», in the mascot's secret line.
+- Service worker cache `bitacora-0.5.5`.
+
 ## [0.5.4] - 2026-12-07
 ### Fixed
 - The app's name in the top bar takes a tap of 44 × 44 (the kit's `kit-tap`, kit 1.6.1); nothing drawn or moved.
