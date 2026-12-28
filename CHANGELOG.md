@@ -2,6 +2,11 @@
 
 All notable changes to Bitácora. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.7.0] - 2026-12-28
+### Added
+- Share the app: a button in the footer sends its name and address to somebody (kit 1.9.0).
+- Service worker cache `bitacora-0.7.0`.
+
 ## [0.6.0] - 2026-12-28
 ### Added
 - **Upright on phones** (kit 1.8): a phone on its side shows the mascot, a phone that turns and "Turn your phone upright!" (`kit/turn.js`), and the app rests under it until it is upright again. Tablets and computers never see it.
