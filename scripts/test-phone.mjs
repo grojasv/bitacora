@@ -1,6 +1,6 @@
 // The app in emulated phones (Google Chrome through playwright-core, as far as an emulator can go): node scripts/test-phone.mjs
 // An iPhone (Safari's user agent, 390×844 and 375×667, DPR 3) and Android phones (Chrome's user agent, 412×915 and the smallest
-// supported screen, 360×640, also turned to 640×360), touch only.
+// supported screen, 360×640), touch only.
 // Covers: every main screen used by taps alone (no hover, no keyboard), the install help each platform gets, the safe areas
 // with viewport-fit=cover (insets simulated), the installed app (display-mode: standalone), the update flow and offline,
 // turning the phone sideways, and text that is not cut with the system's text size raised. What only a real phone can
@@ -27,7 +27,7 @@ const PHONES = [
   { name: 'iPhone 390×844', ios: true, width: 390, height: 844, scale: 3, ua: IOS_UA, insets: { top: 47, bottom: 34, left: 0, right: 0 } },
   { name: 'iPhone SE 375×667', ios: true, width: 375, height: 667, scale: 3, ua: IOS_UA, insets: { top: 20, bottom: 0, left: 0, right: 0 } },
   { name: 'Android 412×915', ios: false, width: 412, height: 915, scale: 2.625, ua: ANDROID_UA, insets: { top: 24, bottom: 24, left: 0, right: 0 } },
-  // The floor of the RV Labs conventions: 360×640 upright, 640×360 sideways. Below it nothing is tested.
+  // The floor of the RV Labs conventions: 360×640, upright. Below it nothing is tested.
   { name: 'Android 360×640', ios: false, width: 360, height: 640, scale: 3, ua: ANDROID_UA, insets: { top: 24, bottom: 0, left: 0, right: 0 } },
 ];
 
@@ -224,21 +224,18 @@ if (live) {
     });
   }
 
-  // ---------- sideways: the browser turns with the phone (installed, the manifest keeps it upright) ----------
-  for (const phone of [PHONES[0], PHONES[2], PHONES[3]]) {
-    await test('orientation: turned sideways and back, nothing is cut', phone, {}, async (page) => {
+  // ---------- a phone on its side ----------
+  for (const phone of [PHONES[0], PHONES[3]]) {
+    await test('turn: on its side the phone shows the mascot and one sentence (kit/turn.js); upright again, the same screen', phone, {}, async (page) => {
       await hub(page);
       await tap(page, '[data-act=demo]');
       await page.locator('.plan').waitFor();
       await page.setViewportSize({ width: phone.height, height: phone.width });
-      await page.waitForTimeout(150);
-      await fits(page, [...SHELL, '.cover', '.ticket', '.tag'], 'journal, landscape');
-      await tap(page, '.nav a[href="#/"]');
-      await page.locator('.next').waitFor();
-      await fits(page, [...SHELL, '.hero', '.next', '.book'], 'hub, landscape');
+      await page.locator('.kit-turn[open] .kit-turn-mascot svg').waitFor();
+      assert.ok((await page.locator('.kit-turn p').innerText()).trim(), 'the sentence');
       await page.setViewportSize({ width: phone.width, height: phone.height });
-      await page.waitForTimeout(150);
-      await fits(page, [...SHELL, '.hero', '.next', '.book'], 'hub, upright again');
+      await page.locator('.kit-turn').waitFor({ state: 'detached' });
+      await fits(page, [...SHELL, '.cover', '.ticket', '.tag'], 'journal, upright again');
     });
   }
 

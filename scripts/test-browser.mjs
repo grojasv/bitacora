@@ -3,7 +3,7 @@
 // Covers: the intro (plays, never flashes the hub, a tap skips it, no replay, ?intro, reduced motion), the language
 // switch, a journal from the first page to a stamp in the passport, notes with a photo, sharing by link and by file
 // between two phones, the footer, What's new, mute and install help, the update flow and offline, and that nothing
-// is cut off at the smallest supported screen (360×640, 640×360) and at 390×844, 412×915 and 844×390, light and dark, with
+// is cut off at the smallest supported screen (360×640) and at 390×844, 412×915 and 1280×720, light and dark, with
 // text at 130 % on 360×640 and 160 % on 390×844. Any page error fails the test.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -135,8 +135,8 @@ async function addLeg(page, { from, to, dep, arr, code, depZone, arrZone }) {
 }
 
 // ---------- every screen at every phone size, light and dark ----------
-// The floor is 360×640 in portrait and 640×360 sideways (the RV Labs conventions); below it nothing is tested.
-const SIZES = [[360, 640], [390, 844], [412, 915], [640, 360], [844, 390]];
+// The floor is 360×640, upright (the RV Labs conventions; kit/turn.js); below it nothing is tested.
+const SIZES = [[360, 640], [390, 844], [412, 915], [1280, 720]];
 // The main action is on screen at once, above the bottom nav, without scrolling.
 async function onScreen(page, sel, where) {
   const r = await page.evaluate((s) => {

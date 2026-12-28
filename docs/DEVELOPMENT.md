@@ -36,9 +36,9 @@ node scripts/test.mjs            # the pure logic (journal.js, stamp.js) and the
 node scripts/test-browser.mjs    # real Chrome: intro, languages, a journal, notes, sharing between two phones, footer, costumes,
                                  # secrets, Your data (round trip through a wiped phone), updates (also with a half-typed form), offline, sizes
 node scripts/test-phone.mjs      # emulated iPhone and Android: every screen by touch, install help, safe areas, standalone,
-                                 # sideways, bigger text, updates and offline. With a URL: a smoke check of the live app
+                                 # a phone on its side, bigger text, updates and offline. With a URL: a smoke check of the live app
 ```
-Every screen is checked at 360×640 (the smallest supported screen; 640×360 sideways), 390×844, 412×915 and 844×390, light and dark, and with bigger text.
+Every screen is checked at 360×640 (the smallest supported screen), 390×844, 412×915 and 1280×720, light and dark, and with bigger text.
 CI (`.github/workflows/test.yml`, the same file in every RV Labs app) runs the kit check and `npm test` in headless Chrome on every push.
 What only a real phone can confirm: [PHONE-CHECK.md](PHONE-CHECK.md).
 
